@@ -1,0 +1,69 @@
+:root{color-scheme:dark;--paper:#fffdf2;--muted:#d3dfda;--panel:#142d32eb;--edge:#d8e7d43d;--accent:#ddf2a7}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#163238;color:var(--paper);font:14px/1.4 "Avenir Next",Avenir,system-ui,sans-serif}
+button,a{color:inherit}
+button{cursor:pointer;font:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.app{position:relative;width:100%;height:100dvh;min-height:360px;overflow:hidden;isolation:isolate}
+.stage,#view,#view canvas{position:absolute;inset:0;width:100%;height:100%}
+.stage{background:#8db3b5}
+#view canvas{display:block;touch-action:none;cursor:grab;outline:none}
+#view canvas:active{cursor:grabbing}
+.mast{position:absolute;z-index:2;top:18px;left:18px;display:flex;gap:8px;align-items:center}
+.wordmark,.icon-button,.guide,.location,.race-hud,.ride-hint,.controls,.error{background:var(--panel);border:1px solid var(--edge);border-radius:10px;box-shadow:0 4px 16px #162a3233}
+.wordmark{display:flex;align-items:center;gap:10px;padding:7px 13px 7px 8px}
+.wordmark strong,.wordmark small{display:block}
+.wordmark strong{font:700 20px/1.12 Georgia,serif;letter-spacing:-.02em}
+.wordmark small,.eyebrow,#mode{font:700 10px/1.3 ui-monospace,monospace;letter-spacing:.11em}
+.wordmark small{margin-top:4px;color:var(--muted)}
+.symbol{width:34px;height:34px;background:#203e43;border-radius:5px;display:grid;place-items:center}
+.symbol i{width:14px;height:17px;border:2px solid var(--accent);border-radius:14px 14px 1px 1px;box-shadow:inset 0 0 0 2px #203e43,inset 0 0 0 3px var(--accent)}
+.icon-button{width:44px;height:44px;font-weight:700}
+.icon-button:hover{background:#31514f}
+.guide{position:absolute;z-index:1;right:18px;bottom:32px;width:clamp(175px,21vw,266px);overflow:hidden}
+.guide-top{padding:9px 12px;color:var(--accent)}
+#map{display:block;width:100%;height:auto;background:#e7ebdb}
+.activity{padding:10px 12px 12px}
+.activity .eyebrow{color:var(--accent)}
+h2{font:400 22px/1.1 Georgia,serif;margin:4px 0 6px}
+.best{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:8px;color:var(--muted)}
+.best strong,.clock{font-variant-numeric:tabular-nums;color:var(--paper)}
+.secondary{width:100%;min-height:44px;border:0;border-radius:6px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:700;text-align:left;background:var(--accent);color:#172e29}
+.secondary:hover{background:#efface}
+footer{position:absolute;z-index:1;right:18px;bottom:7px;display:flex;gap:12px;color:#fff;font-size:10px;text-shadow:0 1px 4px #142325,0 1px 3px #142325}
+footer a{text-underline-offset:2px}
+.hud{pointer-events:none}
+.location,.race-hud,.ride-hint,.controls,.error{position:absolute;padding:9px 12px}
+.location{top:81px;left:18px;display:flex;align-items:center;gap:8px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+#mode{color:var(--accent);margin-left:5px}
+.race-hud{top:18px;right:18px;min-width:155px}
+.race-hud .eyebrow{color:var(--accent)}
+.clock{font-size:26px;font-weight:700}
+#race-next{font-size:12px}
+.ride-hint{bottom:32px;left:50%;transform:translateX(-50%);white-space:nowrap}
+kbd{display:inline-block;border:1px solid #a4b3b6;border-radius:4px;padding:1px 6px;margin-right:4px}
+.controls{left:18px;top:124px;z-index:3;width:min(320px,calc(100% - 36px))}
+.controls dl{display:grid;grid-template-columns:1.2fr 1fr;gap:6px;margin:9px 0 0;font-size:13px}
+.controls dd{margin:0;color:var(--accent)}
+.touch{display:none}
+.error{left:18px;bottom:32px;max-width:calc(100% - 36px);z-index:4}
+@media(max-width:530px){
+ .mast{top:10px;left:10px}.wordmark strong{font-size:17px}
+ .location{top:68px;left:10px}.controls{top:112px;left:10px}
+ .race-hud{top:110px;right:10px;min-width:133px}
+ .guide{bottom:27px;right:10px;width:145px}.guide-top{display:none}
+ .activity{padding:6px 8px 8px}.activity .eyebrow{display:none}h2{font-size:18px}.secondary{font-size:12px}
+ footer{right:10px;gap:8px}
+}
+@media(pointer:coarse){
+ .touch:not([hidden]){position:absolute;bottom:34px;left:12px;display:flex;gap:6px;align-items:end;pointer-events:none;z-index:2}
+ .touch button{min-width:44px;height:44px;background:var(--panel);color:white;border:1px solid var(--edge);border-radius:8px;pointer-events:auto;touch-action:none}
+ .dpad{display:grid;grid-template-columns:repeat(3,44px);gap:3px}
+ .dpad button:first-child{grid-column:2}.dpad button:nth-child(2){grid-column:1}
+ .ride-hint{bottom:135px}
+}
+@media(max-width:300px){
+ .guide{width:105px}.secondary span{display:none}
+}

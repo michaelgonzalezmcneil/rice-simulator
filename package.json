@@ -1,0 +1,19 @@
+{
+  "name": "rice-simulator",
+  "version": "1.0.0",
+  "description": "Walk and bike around Rice University’s Academic Quad in your browser",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "python3 tools/serve.py"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

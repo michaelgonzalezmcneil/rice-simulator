@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rice Simulator</title>
+<style>/* STYLE */</style>
+</head>
+<body>
+<main class="app">
+  <header class="mast">
+    <div class="wordmark"><span class="symbol" aria-hidden="true"><i></i></span><div><strong>Rice Simulator</strong><small>HOUSTON, TEXAS</small></div></div>
+    <div class="mast-actions"><button id="help" class="icon-button" aria-label="Controls" aria-expanded="false">?</button></div>
+  </header>
+  <section class="stage" aria-label="Campus simulator">
+    <div id="view"></div>
+    <div id="hud" class="hud">
+      <div class="location"><span class="live-dot"></span><strong id="location">Sallyport</strong><span id="mode">ON FOOT</span></div>
+      <div id="race-hud" class="race-hud" hidden>
+        <div class="eyebrow" id="race-progress">BIKE LOOP</div>
+        <div id="clock" class="clock">0:00.00</div>
+        <div id="race-next" aria-live="polite"></div>
+      </div>
+      <div id="ride-hint" class="ride-hint" hidden><kbd>E</kbd> <span id="ride-text">Ride bike</span></div>
+    </div>
+    <div id="controls" class="controls" hidden>
+      <strong>Controls</strong>
+      <dl><dt>Move / steer</dt><dd>W A S D or ↑ ← ↓ →</dd><dt>Look around</dt><dd>Drag the scene</dd><dt>Sprint / brake</dt><dd>Shift / Space</dd><dt>Mount / dismount</dt><dd>E</dd><dt>Start / retry bike loop</dt><dd>R</dd><dt>Return to Sallyport</dt><dd>Esc</dd></dl>
+    </div>
+    <div id="touch" class="touch">
+      <div class="dpad"><button data-key="ArrowUp" aria-label="Forward">↑</button><button data-key="ArrowLeft" aria-label="Left">←</button><button data-key="ArrowDown" aria-label="Back">↓</button><button data-key="ArrowRight" aria-label="Right">→</button></div>
+      <button id="touch-bike">Bike</button>
+    </div>
+    <div id="error" class="error" role="alert" hidden>The 3D scene needs a browser with WebGL 2 enabled.</div>
+  </section>
+  <aside class="guide" aria-label="Campus guide">
+    <div class="guide-top"><span class="eyebrow">FIELD MAP</span></div>
+    <canvas id="map" width="560" height="360" role="img" aria-label="Map of the Academic Quad with Sallyport to the left, Fondren Library to the right, and the bike loop between them"></canvas>
+    <div class="activity">
+      <span class="eyebrow">TIME TRIAL</span>
+      <h2>Quad Bike Loop</h2>
+      <div class="best"><span>Personal best</span><strong id="best">—</strong></div>
+      <button id="start-race" class="secondary">Start bike loop <span aria-hidden="true">→</span></button>
+    </div>
+  </aside>
+  <footer><span>Unofficial campus game</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Map data © OpenStreetMap contributors</a></footer>
+</main>
+<script>/* GAME */</script>
+</body>
+</html>
