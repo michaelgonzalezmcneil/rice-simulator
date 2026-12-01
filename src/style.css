@@ -10,6 +10,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
 .stage{background:#8db3b5}
 #view canvas{display:block;touch-action:none;cursor:grab;outline:none}
 #view canvas:active{cursor:grabbing}
+#touch-scooter{padding:0 8px}
 .mast{position:absolute;z-index:2;top:18px;left:18px;display:flex;gap:8px;align-items:center}
 .wordmark,.icon-button,.guide,.location,.race-hud,.ride-hint,.controls,.error{background:var(--panel);border:1px solid var(--edge);border-radius:10px;box-shadow:0 4px 16px #162a3233}
 .wordmark{display:flex;align-items:center;gap:10px;padding:7px 13px 7px 8px}
@@ -55,7 +56,7 @@ kbd{display:inline-block;border:1px solid #a4b3b6;border-radius:4px;padding:1px 
  .race-hud{top:110px;right:10px;min-width:133px}
  .guide{bottom:27px;right:10px;width:145px}.guide-top{display:none}
  .activity{padding:6px 8px 8px}.activity .eyebrow{display:none}h2{font-size:18px}.secondary{font-size:12px}
- footer{right:10px;gap:8px}
+ footer{right:10px;gap:8px}footer span{display:none}
 }
 @media(pointer:coarse){
  .touch:not([hidden]){position:absolute;bottom:34px;left:12px;display:flex;gap:6px;align-items:end;pointer-events:none;z-index:2}

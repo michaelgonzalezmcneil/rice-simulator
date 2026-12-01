@@ -1,7 +1,8 @@
 import * as T from 'three';
 import campus from './campus.json';
 import { daylight } from './atmosphere.js';
-import { avatar, bicycle, blocked, box, createWorld, route, spawn } from './world.js';
+import { avatar, scooter, blocked, box, createWorld, route, spawn } from './world.js';
+import { elevation } from './terrain.js';
 
 const $ = (id) => document.getElementById(id);
 let renderer;
@@ -26,14 +27,14 @@ function run() {
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   createWorld(scene);
 
-  const player=avatar(), bike=bicycle(), parked=new T.Vector2(-16,2.2);
-  scene.add(player.group,bike);
+  const player=avatar(), vehicle=scooter(), parked=new T.Vector2(-16,2.2);
+  scene.add(player.group,vehicle);
   const blob = new T.Mesh(new T.CircleGeometry(0.59,24),new T.MeshBasicMaterial({color:0x252e27,transparent:true,opacity:.25,depthWrite:false}));
   blob.rotation.x=-Math.PI/2;scene.add(blob);
   const gates=route.slice(1).map(([x,z],i)=>{
     const group=new T.Group();
     const previous=route[i];
-    group.position.set(x,0,z);
+    group.position.set(x,elevation(x,z),z);
     group.rotation.y=-Math.atan2(z-previous[1],x-previous[0]);
     const mat=new T.MeshBasicMaterial({color:0xd5f886});
     for(const side of [-1,1]) box(group,0,1.8,side*2.85,.19,3.6,.18,mat);
@@ -69,7 +70,7 @@ function run() {
   for(const [label,x,z] of [['SALLYPORT',17,56],['THE QUAD',104,-5],['FONDREN',215,29]])base.fillText(label,mapX(x),mapY(z));
   let mounted=false, yaw=0, heading=0, speed=0, pitch=.31, dragStart, gait=0;
   let checkpoint=0, race='idle', started=0, elapsed=0, best;
-  try { const time=Number(localStorage.getItem('rice-quad-best')); if(time>0&&Number.isFinite(time))best=time; } catch {}
+  try { const time=Number(localStorage.getItem('rice-quad-scooter-best')); if(time>0&&Number.isFinite(time))best=time; } catch {}
   const format=(ms)=>{
     const centis=Math.floor(ms/10);
     return `${Math.floor(centis/6000)}:${String(Math.floor(centis/100)%60).padStart(2,'0')}.${String(centis%100).padStart(2,'0')}`;
@@ -79,7 +80,7 @@ function run() {
 
   function resetRace() {
     race='idle';checkpoint=0;gates.forEach(g=>g.visible=false);
-    $('race-hud').hidden=true;$('start-race').firstChild.nodeValue='Start bike loop ';
+    $('race-hud').hidden=true;$('start-race').firstChild.nodeValue='Start scooter loop ';
   }
   function goHome() {
     resetRace();mounted=false;pos.set(...spawn);parked.set(-16,2.2);
@@ -99,10 +100,10 @@ function run() {
     cameraAngle=heading;cameraPitch=pitch;visualHeading=heading;
     race='ready';
     $('race-hud').hidden=false;$('clock').textContent=format(0);
-    $('start-race').firstChild.nodeValue='Restart bike loop ';
+    $('start-race').firstChild.nodeValue='Restart scooter loop ';
     showCheckpoint();$('race-next').textContent='Pedal to start';
   }
-  function toggleBike() {
+  function toggleScooter() {
     if(mounted){
       mounted=false;parked.copy(pos);speed=0;
       if(race==='ready'||race==='running')resetRace();
@@ -115,14 +116,14 @@ function run() {
     const panel=$('controls');panel.hidden=!panel.hidden;
     $('help').setAttribute('aria-expanded',String(!panel.hidden));
   };
-  $('touch-bike').onclick=toggleBike;
+  $('touch-scooter').onclick=toggleScooter;
   const allowed = /^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space|Key[ER]|Escape)$/;
   window.addEventListener('keydown',event=>{
     if(event.ctrlKey||event.metaKey||event.altKey||!allowed.test(event.code))return;
     if(event.code==='Space'&&event.target.closest?.('button'))return;
     event.preventDefault();keys.add(event.code);
     if(event.repeat)return;
-    if(event.code==='KeyE')toggleBike();
+    if(event.code==='KeyE')toggleScooter();
     if(event.code==='KeyR')startRace();
     if(event.code==='Escape')goHome();
   });
@@ -159,18 +160,19 @@ function run() {
     const turn=Number(has('KeyD','ArrowRight'))-Number(has('KeyA','ArrowLeft'));
     const previousX=pos.x, previousZ=pos.y;
     if(mounted){
-      const target=has('Space')?0:forward>0?15:forward<0?-3:0;
-      speed+=T.MathUtils.clamp(target-speed,-dt*12,dt*12);
+      const target=has('Space')?0:forward>0?9:forward<0?-2.5:0;
+      const acceleration=has('Space')?14:7;
+      speed+=T.MathUtils.clamp(target-speed,-dt*acceleration,dt*acceleration);
       heading+=turn*dt*(Math.abs(speed)>1?1.75:1.2);
       move(Math.cos(heading)*speed*dt,Math.sin(heading)*speed*dt);
       const distance=Math.hypot(pos.x-previousX,pos.y-previousZ);
-      for(const wheel of bike.userData.wheels)wheel.rotation.z-=Math.sign(speed)*distance/.39;
+      for(const wheel of vehicle.userData.wheels)wheel.rotation.z-=Math.sign(speed)*distance/vehicle.userData.wheelRadius;
       if(race==='ready'&&forward!==0){
         race='running';started=now;showCheckpoint();
       }
     } else if(forward||turn){
       const direction=yaw+Math.atan2(turn,forward);
-      const pace=has('ShiftLeft','ShiftRight')?8.8:5.4;
+      const pace=has('ShiftLeft','ShiftRight')?7.1:5.4;
       move(Math.cos(direction)*pace*dt, Math.sin(direction)*pace*dt);
       heading=direction;gait+=Math.hypot(pos.x-previousX,pos.y-previousZ)*2.8;
     }
@@ -186,7 +188,7 @@ function run() {
           const record=!best||elapsed<best;
           if(record){
             best=elapsed;showBest();
-            try{localStorage.setItem('rice-quad-best',String(best));}catch{}
+            try{localStorage.setItem('rice-quad-scooter-best',String(best));}catch{}
           }
           $('race-progress').textContent=record?'NEW PERSONAL BEST':'LAP COMPLETE';
           $('race-next').textContent='Press R to ride again';
@@ -195,12 +197,19 @@ function run() {
       }
     }
     $('location').textContent=pos.x<24?'Sallyport':pos.x>164?'Fondren Library':'Academic Quad';
-    $('mode').textContent=mounted?'ON BIKE':'ON FOOT';
+    $('mode').textContent=mounted?'ON SCOOTER':'ON FOOT';
     $('ride-hint').hidden=!mounted&&pos.distanceTo(parked)>=3.4||race==='running'||race==='ready';
-    $('ride-text').textContent=mounted?'Dismount':'Ride bike';
-    $('touch-bike').textContent=mounted?'Dismount':'Bike';
+    $('ride-text').textContent=mounted?'Dismount':'Ride scooter';
+    $('touch-scooter').textContent=mounted?'Dismount':'Scooter';
     const stride=forward||turn?Math.sin(gait)*.64:0;
-    player.left.rotation.z=mounted?.75:stride;player.right.rotation.z=mounted?.48:-stride;
+    player.left.position.set(mounted?-.19:0,.84,mounted?-.055:-.16);
+    player.right.position.set(mounted?.16:0,.84,mounted?.055:.16);
+    player.left.rotation.z=mounted?.09:stride;
+    player.right.rotation.z=mounted?-.09:-stride;
+    player.arms.forEach((arm,i)=>{
+      arm.position.z=(i===0?-1:1)*(mounted?.255:.36);
+      arm.rotation.z=mounted?1.09:(i===0?-stride:stride)*.7;
+    });
   }
 
   function drawMap(){
@@ -239,7 +248,8 @@ function run() {
     visualHeading=dampAngle(visualHeading,heading,mounted?1:1-Math.exp(-dt*15));
     const angle=cameraAngle;
     const distance=mounted?8.1:6.3;
-    goal.set(pos.x-Math.cos(angle)*distance,1.65+Math.sin(cameraPitch)*distance,pos.y-Math.sin(angle)*distance);
+    const base=elevation(pos.x,pos.y);
+    goal.set(pos.x-Math.cos(angle)*distance,base+1.65+Math.sin(cameraPitch)*distance,pos.y-Math.sin(angle)*distance);
     // Keep the camera on the player's side of walls, including the Sallyport wings.
     for(let t=.1;t<=1.01;t+=.1) {
       const x=T.MathUtils.lerp(pos.x,goal.x,t), z=T.MathUtils.lerp(pos.y,goal.z,t);
@@ -249,15 +259,18 @@ function run() {
         break;
       }
     }
+    goal.y=Math.max(goal.y,elevation(goal.x,goal.z)+1.2);
     camera.position.copy(goal);
-    aim.set(pos.x+Math.cos(angle)*3.3,1.55,pos.y+Math.sin(angle)*3.3);
+    aim.set(pos.x+Math.cos(angle)*3.3,base+1.55,pos.y+Math.sin(angle)*3.3);
     camera.lookAt(aim);
     sky.position.copy(camera.position);
     sky.material.uniforms.time.value=reduceMotion?0:now*.000015;
-    player.group.position.set(pos.x,mounted?.42:0,pos.y);player.group.rotation.y=-visualHeading;
-    bike.position.set(mounted?pos.x:parked.x,0,mounted?pos.y:parked.y);
-    bike.rotation.y=mounted?-heading:0;
-    blob.position.set(pos.x,.09,pos.y);
+    player.group.position.set(pos.x,base+(mounted?.23:0),pos.y);
+    player.group.rotation.y=-visualHeading;
+    const [sx,sz]=mounted?[pos.x,pos.y]:[parked.x,parked.y];
+    vehicle.position.set(sx,elevation(sx,sz),sz);
+    vehicle.rotation.y=mounted?-heading:0;
+    blob.position.set(pos.x,base+.14,pos.y);
     if(now-lastMap>50){drawMap();lastMap=now;}
     renderer.render(scene,camera);
   }

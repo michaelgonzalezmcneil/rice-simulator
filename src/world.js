@@ -1,5 +1,7 @@
 import * as T from 'three';
 import campus from './campus.json';
+import { elevation, terrainMesh } from './terrain.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const route = [
   [30, 10, 'Start'], [56, 22, 'Sewall Hall'], [145, 20, 'South Walk'],
@@ -12,7 +14,8 @@ const sand = material(0xe5c9a0), trim = material(0xf6ddba), tile = material(0x93
 const dark = material(0x374451), glass = material(0x334b53);
 const brick = [0xad7562, 0xc79076, 0xc68a74, 0xba836d].map(material);
 const bark = material(0x625248);
-const grass = material(0x8da858), garden = material(0x779a53);
+const grass = new T.Color(0x8da858), garden = new T.Color(0x779a53);
+const backdrop = material(0x829450);
 const blue = material(0x046bff);
 const cube = new T.BoxGeometry(1, 1, 1);
 const foliage = new T.IcosahedronGeometry(1, 1);
@@ -80,10 +83,23 @@ function surface(parent, polygon, mat, height=0, y=0) {
   const mesh = new T.Mesh(geometry,mat);
   mesh.position.y=y; parent.add(mesh); return mesh;
 }
-function walk(parent,a,b,width,mat,y=0.03) {
-  const [x,z]=a, [u,v]=b;
-  const mesh=box(parent,(x+u)/2,y,(z+v)/2,Math.hypot(x-u,z-v)+width*0.65,0.045,width,mat);
-  mesh.rotation.y=-Math.atan2(v-z,u-x);
+function walkway(a,b,width,offset) {
+  const dx=b[0]-a[0], dz=b[1]-a[1];
+  const length=Math.hypot(dx,dz);
+  if(length<.01)return null;
+  const geometry=new T.PlaneGeometry(length+width*.63,width,Math.ceil(length)+1,Math.ceil(width));
+  geometry.rotateX(-Math.PI/2);
+  geometry.rotateY(-Math.atan2(dz,dx));
+  geometry.translate((a[0]+b[0])/2,0,(a[1]+b[1])/2);
+  const points=geometry.attributes.position;
+  for(let i=0;i<points.count;i++){
+    const x=points.getX(i),z=points.getZ(i);
+    points.setY(i,elevation(x,z)+offset);
+  }
+  return geometry;
+}
+function liftSince(group,index,offset) {
+  for(let i=index;i<group.children.length;i++)group.children[i].position.y+=offset;
 }
 function facade(scene) {
   for (const [a,b] of [[-44.4,-3.25],[3.25,42.2]]) {
@@ -121,12 +137,13 @@ function facade(scene) {
     for(const x of [-7.9,7.9]) box(scene,x,13.1,z,.2,2.0,1.5,glass);
   }
 }
-function batchWorld(group) {
+function batchWorld(group,pavingGeometry) {
   const batches = new Map();
   group.updateMatrixWorld(true);
   for (const mesh of group.children) {
     mesh.receiveShadow = true;
-    mesh.castShadow = mesh.position.y > .2 || mesh.geometry.type === 'ExtrudeGeometry';
+    mesh.castShadow = (mesh.geometry !== pavingGeometry && mesh.geometry.type !== 'PlaneGeometry')
+      && (mesh.position.y > .2 || mesh.geometry.type === 'ExtrudeGeometry');
     const key = [mesh.geometry.id,mesh.material.id,mesh.castShadow].join(':');
     if (!batches.has(key)) batches.set(key,[]);
     batches.get(key).push(mesh);
@@ -145,17 +162,28 @@ function batchWorld(group) {
 export function createWorld(parent) {
   const scene = new T.Group();
   parent.add(scene);
-  box(scene,92,-.48,0,600,.95,450,grass);
-  for(const p of campus.greens) surface(scene,p,garden,0,.012);
-  for(const [type,points] of campus.paths) for(let i=1;i<points.length;i++) {
-    walk(scene,points[i-1],points[i],type==='service'?5.4:2.6,sand);
+  box(scene,92,-6,0,600,1,450,backdrop);
+  scene.add(terrainMesh((x,z)=>{
+    const color=campus.greens.some(p=>inside(x,z,p))?garden:grass;
+    const dapple=Math.sin(x*.17+z*.11)*Math.cos(z*.24)+.45*Math.sin(x*.81-z*.43);
+    return color.clone().multiplyScalar(1+dapple*.09);
+  }));
+  const paths=[];
+  for(const [type,points] of campus.paths)for(let i=1;i<points.length;i++){
+    const path=walkway(points[i-1],points[i],type==='service'?5.4:2.6,.07);
+    if(path)paths.push(path);
   }
-  walk(scene,[-63,0],[198,-5],6.6,sand,.044);
+  paths.push(walkway([-63,0],[198,-5],6.6,.10));
+  for(let i=1;i<route.length;i++)paths.push(walkway(route[i-1],route[i],3.05,.13));
+  const paving=mergeGeometries(paths);paving.computeVertexNormals();
+  scene.add(new T.Mesh(paving,sand));
+
   for(const [name,height,p] of campus.buildings) {
     if(name==='Lovett Hall') continue;
+    const first=scene.children.length;
     const isLibrary=name==='Fondren Library';
     const h=isLibrary?17:Math.min(height,20);
-    surface(scene,p,brick[2],h);
+    surface(scene,p,brick[2],h+2,-2);
     surface(scene,p,trim,.32,h);
     const minX=Math.min(...p.map(q=>q[0])), maxX=Math.max(...p.map(q=>q[0]));
     const minZ=Math.min(...p.map(q=>q[1])), maxZ=Math.max(...p.map(q=>q[1]));
@@ -173,9 +201,13 @@ export function createWorld(parent) {
         box(scene,x-.17,y,z,.18,1.9,1.26,glass);
       }
     }
+    const center=p.reduce(([x,z],[a,b])=>[x+a/p.length,z+b/p.length],[0,0]);
+    liftSince(scene,first,elevation(...center));
   }
+  const first=scene.children.length;
   facade(scene);
-  for(let i=1;i<route.length;i++) walk(scene,route[i-1],route[i],3.05,sand,.057);
+  liftSince(scene,first,elevation(0,0));
+  for(const z of [-23,21])box(scene,0,elevation(0,z)-.4,z,15.1,1.5,36,brick[1]);
   let seed=3427;
   const random=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;};
   const avenue = [[-34,-11],[-34,11],[-23,-13],[-23,13],[-14,-13],[-14,13],[20,-17],[20,19],[54,-11],[75,10],[108,9],[125,-17],[158,-13],[184,-15]];
@@ -189,10 +221,11 @@ export function createWorld(parent) {
     });
     if(i>=avenue.length&&(course||Math.abs(z)<6||x>-14&&x<15||obstacles.some(p=>inside(x,z,p))))continue;
     const s=1.05+random()*1.45;
-    box(scene,x,1.2*s,z,.38*s,2.4*s,.38*s,bark);
+    const base=elevation(x,z);
+    box(scene,x,base+1.15*s,z,.43*s,2.4*s,.43*s,bark);
     for(let n=0;n<6;n++) {
       const crown=new T.Mesh(foliage,leaf[(i+n)%leaf.length]);
-      crown.position.set(x+Math.cos(n*2.4)*s*1.2,(2.42+random())*s,z+Math.sin(n*2.4)*s*1.15);
+      crown.position.set(x+Math.cos(n*2.4)*s*1.2,base+(2.42+random())*s,z+Math.sin(n*2.4)*s*1.15);
       crown.scale.set((1.27+random()*.45)*s,(.90+random()*.30)*s,(1.2+random()*.55)*s);crown.rotation.y=random()*7;scene.add(crown);
     }
   }
@@ -210,22 +243,23 @@ export function createWorld(parent) {
       return Math.hypot(x-a-dx*t,z-b-dz*t)<2;
     })))continue;
     const size=.33+random()*.8;
-    dummy.position.set(x,.11*size,z);dummy.rotation.set(.25,random()*Math.PI*2,.15);
+    dummy.position.set(x,elevation(x,z)+.11*size,z);dummy.rotation.set(.25,random()*Math.PI*2,.15);
     dummy.scale.set(size,size,size);dummy.updateMatrix();
     tufts.setMatrixAt(count++,dummy.matrix);
   }
   tufts.count=count;tufts.receiveShadow=true;parent.add(tufts);
   for(const [x,z] of [[20,-6],[56,8],[100,-8],[187,4],[145,11]]) {
-    box(scene,x,.54,z,2.2,.17,.58,bark);
-    for(const u of [-.8,.8])box(scene,x+u,.25,z,.17,.5,.47,dark);
+    const base=elevation(x,z);
+    box(scene,x,base+.54,z,2.2,.17,.58,bark);
+    for(const u of [-.8,.8])box(scene,x+u,base+.25,z,.17,.5,.47,dark);
   }
-  batchWorld(scene);
+  batchWorld(scene,paving);
 }
 export function avatar() {
   const group=new T.Group(), coat=material(0x24548b), jeans=material(0x232d40), skin=material(0xd7a17b);
   const left=new T.Group(), right=new T.Group();
-  for(const [leg,x] of [[left,-.18],[right,.18]]) {
-    leg.position.set(x,.84,0);group.add(leg);
+  for(const [leg,z] of [[left,-.16],[right,.16]]) {
+    leg.position.set(0,.84,z);group.add(leg);
     box(leg,0,-.345,0,.23,.72,.27,jeans);
     box(leg,.045,-.735,0,.38,.16,.29,trim);
   }
@@ -236,22 +270,39 @@ export function avatar() {
   const cap=new T.Mesh(new T.SphereGeometry(1,12,5,0,Math.PI*2,0,Math.PI*.48),jeans);
   cap.position.set(-.012,1.78,0);cap.scale.set(.197,.174,.187);group.add(cap);
   box(group,.17,1.8,0,.19,.035,.31,jeans);
-  for(const z of [-.38,.38])box(group,.025,1.18,z,.22,.5,.16,coat);
-  return {group,left,right};
+  const arms=[-.36,.36].map(z=>{
+    const arm=new T.Group();
+    arm.position.set(.015,1.39,z);group.add(arm);
+    box(arm,0,-.18,0,.19,.36,.15,coat);
+    box(arm,0,-.39,0,.145,.15,.13,skin);
+    return arm;
+  });
+  return {group,left,right,arms};
 }
-export function bicycle() {
-  const bike=new T.Group(), rubber=material(0x252829), steel=material(0xd5d9cb);
-  const tire=new T.TorusGeometry(.39,.065,8,24);
+export function scooter() {
+  const vehicle=new T.Group();
+  const rubber=material(0x202a30), metal=material(0xbacbcf), grip=material(0x354249);
+  const reflector=material(0xf1b85e), lamp=new T.MeshBasicMaterial({color:0xf8edc8});
+  const wheelRadius=.16;
+  const tire=new T.TorusGeometry(.125,.035,10,24);
+  const hub=new T.CylinderGeometry(.083,.083,.083,16);
+  hub.rotateX(Math.PI/2);
   const wheels=[];
-  for(const x of [-.66,.66]) {
-    const wheel=new T.Group();wheel.position.set(x,.43,0);bike.add(wheel);wheels.push(wheel);
-    wheel.add(new T.Mesh(tire,rubber));
-    for(let i=0;i<6;i++)box(wheel,0,0,0,.7,.017,.023,steel).rotation.z=i*Math.PI/6;
+  for(const x of [-.56,.61]) {
+    const wheel=new T.Group();
+    wheel.position.set(x,wheelRadius,0);vehicle.add(wheel);wheels.push(wheel);
+    wheel.add(new T.Mesh(tire,rubber),new T.Mesh(hub,metal));
+    box(wheel,0,.058,.047,.074,.028,.012,reflector);
   }
-  bike.userData.wheels=wheels;
-  for(const [ax,ay,bx,by] of [[-.66,.43,-.31,1.02],[-.31,1.02,.46,.98],[.46,.98,0,.46],[0,.46,-.66,.43],[0,.46,-.31,1.02],[.46,.98,.66,.43]]) {
-    box(bike,(ax+bx)/2,(ay+by)/2,0,Math.hypot(bx-ax,by-ay),.075,.075,blue).rotation.z=Math.atan2(by-ay,bx-ax);
-  }
-  box(bike,-.31,1.06,0,.24,.08,.19,rubber);box(bike,.46,1.16,0,.1,.06,.53,steel);
-  return bike;
+  box(vehicle,-.065,.18,0,.91,.085,.25,blue);
+  box(vehicle,-.065,.231,0,.89,.032,.22,grip);
+  box(vehicle,.52,.64,0,.072,1.01,.077,blue).rotation.z=.16;
+  box(vehicle,.435,1.14,0,.075,.06,.56,metal);
+  for(const z of [-.235,.235])box(vehicle,.435,1.14,z,.085,.073,.13,rubber);
+  box(vehicle,.494,1.075,0,.06,.068,.12,lamp);
+  box(vehicle,-.55,.28,0,.14,.062,.15,grip);
+  box(vehicle,-.625,.27,0,.028,.04,.075,material(0xe34b3d));
+  vehicle.userData.wheels=wheels;
+  vehicle.userData.wheelRadius=wheelRadius;
+  return vehicle;
 }
