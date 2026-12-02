@@ -48,7 +48,7 @@ kbd{display:inline-block;border:1px solid #a4b3b6;border-radius:4px;padding:1px 
 .controls{left:18px;top:124px;z-index:3;width:min(320px,calc(100% - 36px))}
 .controls dl{display:grid;grid-template-columns:1.2fr 1fr;gap:6px;margin:9px 0 0;font-size:13px}
 .controls dd{margin:0;color:var(--accent)}
-.touch{display:none}
+.touch,#guide-toggle,.controls .touch-help{display:none}
 .error{left:18px;bottom:32px;max-width:calc(100% - 36px);z-index:4}
 @media(max-width:530px){
  .mast{top:10px;left:10px}.wordmark strong{font-size:17px}
@@ -57,13 +57,6 @@ kbd{display:inline-block;border:1px solid #a4b3b6;border-radius:4px;padding:1px 
  .guide{bottom:27px;right:10px;width:145px}.guide-top{display:none}
  .activity{padding:6px 8px 8px}.activity .eyebrow{display:none}h2{font-size:18px}.secondary{font-size:12px}
  footer{right:10px;gap:8px}footer span{display:none}
-}
-@media(pointer:coarse){
- .touch:not([hidden]){position:absolute;bottom:34px;left:12px;display:flex;gap:6px;align-items:end;pointer-events:none;z-index:2}
- .touch button{min-width:44px;height:44px;background:var(--panel);color:white;border:1px solid var(--edge);border-radius:8px;pointer-events:auto;touch-action:none}
- .dpad{display:grid;grid-template-columns:repeat(3,44px);gap:3px}
- .dpad button:first-child{grid-column:2}.dpad button:nth-child(2){grid-column:1}
- .ride-hint{bottom:135px}
 }
 @media(max-width:300px){
  .guide{width:105px}.secondary span{display:none}
@@ -199,7 +192,7 @@ kbd{display:inline-block;border:1px solid #a4b3b6;border-radius:4px;padding:1px 
 @media(max-width:530px){
   .guide-walk{width:calc(100% - 16px);margin:3px 8px 0;font-size:12px;padding:0 7px}
   .photo-walk{top:110px;left:10px;max-height:min(41dvh,calc(100dvh - 132px));padding:10px}
-  .app:has(#walk-panel:not([hidden])) .guide > :not(#map){display:none}
+  .app:has(#walk-panel:not([hidden])) #guide-content > :not(#map){display:none}
   .photo-walk h2{font-size:21px}
   .photo-walk p:not(.eyebrow){font-size:13px}
   footer{font-size:9px}
@@ -227,4 +220,52 @@ kbd{display:inline-block;border:1px solid #a4b3b6;border-radius:4px;padding:1px 
 .passport-announcement:empty{padding:0;border:0}
 @media(max-width:530px){
   .passport-announcement{top:112px;left:10px}
+}
+
+@media(pointer:coarse){
+  .app{min-height:0;--top:env(safe-area-inset-top,0px);--right:env(safe-area-inset-right,0px);--bottom:env(safe-area-inset-bottom,0px);--left:env(safe-area-inset-left,0px)}
+  .mast{top:calc(10px + var(--top));left:calc(10px + var(--left));right:calc(10px + var(--right))}
+  .location{top:calc(68px + var(--top));left:calc(10px + var(--left))}
+  .race-hud{top:calc(110px + var(--top));right:calc(10px + var(--right))}
+  .controls,.photo-walk{top:calc(110px + var(--top));left:calc(10px + var(--left));max-height:calc(100% - 252px - var(--top) - var(--bottom));overflow:auto;overscroll-behavior:contain}
+  .passport-announcement{top:calc(112px + var(--top));left:calc(10px + var(--left))}
+  .controls .keyboard-help,.ride-hint{display:none}
+  .controls .touch-help{display:grid}
+  footer{right:calc(10px + var(--right));bottom:calc(7px + var(--bottom))}
+  .touch:not([hidden]){position:absolute;bottom:calc(30px + var(--bottom));left:calc(12px + var(--left));right:calc(12px + var(--right));display:flex;justify-content:space-between;gap:8px;align-items:end;pointer-events:none;z-index:2}
+  .touch button{min-width:44px;height:44px;background:var(--panel);color:white;border:1px solid var(--edge);border-radius:8px;pointer-events:auto;touch-action:none;user-select:none}
+  .touch button:disabled{opacity:.55;cursor:default}
+  .touch button:active:not(:disabled){background:#31514f}
+  .touch-actions{display:flex;gap:8px}
+  .dpad{display:grid;grid-template-columns:repeat(3,44px);gap:8px}
+  .dpad button:first-child{grid-column:2}
+  .dpad button:nth-child(2){grid-column:1}
+  .guide{right:calc(10px + var(--right));bottom:calc(138px + var(--bottom));width:min(235px,calc(100% - 20px - var(--left) - var(--right)));max-height:calc(100% - 246px - var(--top) - var(--bottom));overflow:auto;overscroll-behavior:contain;z-index:3}
+  .guide:has(#guide-toggle[aria-expanded="false"]){width:auto}
+  #guide-toggle{display:block;width:100%;text-align:center}
+  #guide-toggle[aria-expanded="false"] + #guide-content{display:none}
+  #map-scale,.directory select{min-height:44px}
+  .directory select,.wardrobe input[type=text]{font-size:16px}
+  .wardrobe .choice,.wardrobe .menu-pill,.title-actions .menu-pill{min-height:44px}
+  .swatch{width:44px;max-width:44px}
+  .scene-caption,#campus-clock{bottom:calc(30px + var(--bottom))}
+  .scene-caption{left:calc(12px + var(--left))}
+  #campus-clock{right:calc(12px + var(--right))}
+}
+
+@media(pointer:coarse) and (orientation:landscape){
+  .race-hud{top:calc(10px + var(--top))}
+  .guide{bottom:calc(82px + var(--bottom));max-height:calc(100% - 192px - var(--top) - var(--bottom))}
+  .wardrobe{left:calc(12px + var(--left));width:min(330px,52%)}
+}
+
+@media(pointer:coarse) and (max-width:650px) and (orientation:portrait){
+  .wardrobe{bottom:calc(18px + var(--bottom));left:calc(12px + var(--left));width:calc(100% - 24px - var(--left) - var(--right))}
+}
+
+@media(pointer:coarse) and (max-width:350px){
+  .mast,.mast-actions{gap:4px}
+  .mast .wordmark{min-height:44px;padding:5px 8px}
+  .mast .wordmark strong{font-size:15px;white-space:nowrap}
+  .mast .wordmark small{font-size:9px;white-space:nowrap}
 }

@@ -113,7 +113,7 @@ function run(quad) {
   marker.visible = false;
   scene.add(marker);
 
-  const keys=new Set(), pos=new T.Vector2(...spawn);
+  const keys=new Set(), touchKeys=new Map(), pos=new T.Vector2(...spawn);
   const paintMap=campusMap($('map'),route);
   let wide=false;
   $('map-scale').onclick=()=>{
@@ -135,6 +135,13 @@ function run(quad) {
     race='idle';checkpoint=0;gates.forEach(g=>g.visible=false);
     $('race-hud').hidden=true;$('start-race').firstChild.nodeValue='Start scooter loop ';
   }
+  const guideToggle = $('guide-toggle');
+  function setGuideOpen(open) {
+    guideToggle.setAttribute('aria-expanded', String(open));
+  }
+  guideToggle.onclick = () => setGuideOpen(guideToggle.getAttribute('aria-expanded') === 'false');
+  $('walk-open').addEventListener('click', () => setGuideOpen(false));
+
   function goHome() {
     fieldGuide.closeWalk();fieldGuide.showArrival();
     resetRace();mounted=false;pos.set(...spawn);parked.set(spawn[0]+7,2.2);
@@ -147,6 +154,8 @@ function run(quad) {
     $('race-next').textContent=`Next · ${route[checkpoint+1][2]}`;
   }
   function startRace() {
+    setGuideOpen(false);
+    clearInput();
     fieldGuide.closeWalk();fieldGuide.showArrival();
     focusScene();
     pos.set(route[0][0],route[0][1]);
@@ -200,6 +209,7 @@ function run(quad) {
   );
   directory.onchange=()=>{
     if(directory.value==='')return;
+    setGuideOpen(false);
     const [name,,x,z,angle]=destinations[Number(directory.value)];
     fieldGuide.closeWalk();
     goTo(x,z,angle);
@@ -249,26 +259,36 @@ function run(quad) {
     if(event.code==='Escape')goHome();
   });
   window.addEventListener('keyup',event=>keys.delete(event.code));
-  function clearInput() { keys.clear();dragStart=undefined; }
+  function clearInput() { keys.clear();touchKeys.clear();dragStart=undefined; }
   window.addEventListener('blur',clearInput);
   document.addEventListener('visibilitychange',clearInput);
   const canvas=renderer.domElement;
   canvas.addEventListener('pointerdown',event=>{
-    if(screen!=='play'||event.button!==0)return;
+    if(screen!=='play'||event.button!==0||dragStart)return;
     fieldGuide.exitPhotoView();
-    dragStart=[event.clientX,event.clientY];canvas.setPointerCapture(event.pointerId);
+    dragStart={id:event.pointerId,x:event.clientX,y:event.clientY};canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener('pointermove',event=>{
-    if(!dragStart)return;
-    yaw-=(event.clientX-dragStart[0])*.008;
-    pitch=T.MathUtils.clamp(pitch+(event.clientY-dragStart[1])*.004,.06,.95);
-    dragStart=[event.clientX,event.clientY];
+    if(dragStart?.id!==event.pointerId)return;
+    yaw-=(event.clientX-dragStart.x)*.008;
+    pitch=T.MathUtils.clamp(pitch+(event.clientY-dragStart.y)*.004,.06,.95);
+    dragStart={id:event.pointerId,x:event.clientX,y:event.clientY};
   });
-  canvas.addEventListener('lostpointercapture',()=>{dragStart=undefined;});
-  for(const button of document.querySelectorAll('[data-key]')){
-    const key=button.dataset.key;
-    button.addEventListener('pointerdown',event=>{event.preventDefault();button.setPointerCapture(event.pointerId);keys.add(key);});
-    button.addEventListener('lostpointercapture',()=>keys.delete(key));
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    canvas.addEventListener(type,event=>{
+      if(dragStart?.id===event.pointerId)dragStart=undefined;
+    });
+  }
+  for (const button of document.querySelectorAll('[data-key]')) {
+    button.addEventListener('pointerdown',event=>{
+      if(event.button!==0)return;
+      event.preventDefault();
+      button.setPointerCapture(event.pointerId);
+      touchKeys.set(event.pointerId,button.dataset.key);
+    });
+    for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+      button.addEventListener(type,event=>touchKeys.delete(event.pointerId));
+    }
   }
 
   function move(dx,dz) {
@@ -276,7 +296,11 @@ function run(quad) {
     if(free(pos.x+dx,pos.y))pos.x+=dx;
     if(free(pos.x,pos.y+dz))pos.y+=dz;
   }
-  function has(...codes){return codes.some(code=>keys.has(code));}
+  function has(...codes) {
+    if(codes.some(code=>keys.has(code)))return true;
+    for(const key of touchKeys.values())if(codes.includes(key))return true;
+    return false;
+  }
   function crossedGate(previousX, previousZ) {
     const gate = gates[checkpoint];
     const { x, z } = gate.position;
@@ -291,7 +315,7 @@ function run(quad) {
     return Math.abs(crossZ*forwardX-crossX*forwardZ)<gateHalfWidth-gatePostWidth/2;
   }
   function simulate(dt, now) {
-    if(fieldGuide.sourcesOpen)keys.clear();
+    if(fieldGuide.sourcesOpen)clearInput();
     const forward=Number(has('KeyW','ArrowUp'))-Number(has('KeyS','ArrowDown'));
     const turn=Number(has('KeyD','ArrowRight'))-Number(has('KeyA','ArrowLeft'));
     if(forward||turn)fieldGuide.exitPhotoView();
@@ -336,7 +360,10 @@ function run(quad) {
     $('mode').textContent=mounted?'ON SCOOTER':'ON FOOT';
     $('ride-hint').hidden=!mounted&&pos.distanceTo(parked)>=3.4||race==='running'||race==='ready';
     $('ride-text').textContent=mounted?'Dismount':'Ride scooter';
-    $('touch-scooter').textContent=mounted?'Dismount':'Scooter';
+    const touchScooter=$('touch-scooter');
+    touchScooter.textContent=mounted?'Dismount':'Scooter';
+    touchScooter.disabled=!mounted&&pos.distanceTo(parked)>=3.4;
+    $('touch-brake').hidden=!mounted;
     const moving=!mounted && Math.hypot(pos.x-previousX,pos.y-previousZ)>.001;
     strideAmount=T.MathUtils.damp(strideAmount,moving?1:0,14,dt);
     player.pose(gait,strideAmount,mounted);
