@@ -74,3 +74,9 @@ uv run --with rasterio python tools/build_terrain.py src/terrain.json \
   "$base/USGS_1M_15_x26y330_TX_Houston_B24.tif"
 npm run build
 ```
+
+### Landmark and canopy sources
+
+Rice’s printable campus map establishes the Lovett Hall–Academic Quad–Fondren Library layout. The 2024 redesign photographs guide the open central lawn, ceremonial paving, and smaller plantings. [Campus map](https://www.rice.edu/campus-maps) · [Academic Quad references](https://www.rice.edu/quad)
+
+The landmark build uses above-ground returns from the public USGS Texas Coastal 2018 point cloud. The Python fitter estimates roof heights relative to nearby ground returns, fits stepped areas of the library roof, and identifies 90 approximate canopy crowns around the modeled Quad and its perimeter. Crown centers approximate tree locations. Nine smaller trees represent later planting. The arches, masonry, windows and branches are modeled details. The resulting parameters are bundled into the game at build time. [USGS point cloud metadata](https://usgs-lidar-public.s3.amazonaws.com/TX_Coastal_B1_2018/ept.json) · [Lovett Hall architectural photographs](https://homepages.bluffton.edu/~sullivanm/texas/houston/riceadmin/goodhue.html) · [Fondren facade photograph](https://indico.cern.ch/event/844493/attachments/1899685/3140096/fondren_library.jpg)

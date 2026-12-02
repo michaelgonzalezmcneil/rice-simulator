@@ -1,5 +1,6 @@
 import * as T from 'three';
 import campus from './campus.json';
+import landmarks from './landmarks.json';
 import { elevation, terrainMesh } from './terrain.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -101,40 +102,74 @@ function walkway(a,b,width,offset) {
 function liftSince(group,index,offset) {
   for(let i=index;i<group.children.length;i++)group.children[i].position.y+=offset;
 }
+const limestone=material(0xe9d7b7), granite=material(0xd3afa1), recess=material(0x303333);
+const archShape=new T.Shape();
+archShape.moveTo(-1,0);archShape.absarc(0,0,1,Math.PI,0,true);
+archShape.lineTo(1,1.14);archShape.lineTo(-1,1.14);archShape.closePath();
+const spandrel=new T.ExtrudeGeometry(archShape,{depth:1,bevelEnabled:false,curveSegments:15});
+spandrel.rotateY(Math.PI/2);
+function arcade(scene,x,z,base,pitch,count,spring,depth,stone){
+  const radius=pitch*.46;
+  for(let i=0;i<count;i++){
+    const center=z+pitch*i;
+    const panel=new T.Mesh(spandrel,stone);
+    panel.position.set(x,base+spring,center);
+    panel.scale.set(depth,radius,radius);scene.add(panel);
+    box(scene,x+depth*.5,base+spring*.5,center-pitch*.5,depth,spring,pitch*.1,stone);
+    box(scene,x+depth*.5,base+spring-.08,center-pitch*.5,depth+.12,.18,pitch*.18,limestone);
+  }
+  box(scene,x+depth*.5,base+spring*.5,z+(count-.5)*pitch,depth,spring,pitch*.1,stone);
+}
 function facade(scene) {
-  for (const [a,b] of [[-44.4,-3.25],[3.25,42.2]]) {
-    const center=(a+b)/2, w=b-a;
-    box(scene,0,5.7,center,15.2,11.4,w,brick[1]);
-    box(scene,0,11.35,center,16.1,0.65,w+0.4,trim);
-    box(scene,0,12.05,center,15.5,0.7,w+0.25,tile);
-    box(scene,0,3.1,center,15.4,0.32,w,trim);
-    box(scene,0,7.4,center,15.5,0.23,w,trim);
-    for(let z=a+3;z<b-1;z+=4) {
-      for(const x of [-7.65,7.65]) {
-        for(const y of [2.0,5.2,9.1]) {
-          box(scene,x,y,z,.18,2.05,1.35,trim);
-          box(scene,x*1.016,y,z,.17,1.76,1.04,glass);
-          box(scene,x*1.033,y,z,.12,1.77,.09,trim);
+  const wing=landmarks.lovettWing, tower=landmarks.lovettCenter;
+  for(const [a,b] of [[-44,-6],[6,42]]){
+    const mid=(a+b)/2, width=b-a;
+    box(scene,0,wing*.5-.5,mid,12.9,wing+1,width,brick[1]);
+    for(const side of [-1,1]){
+      const x=side*7.5;
+      box(scene,x,5.2,mid,2.3,.28,width,limestone);
+      box(scene,x,wing-.4,mid,2.2,.65,width,limestone);
+      const pitch=width/8;
+      if(side===1){
+        arcade(scene,7, a+pitch/2,0,pitch,8,2.2,.9,limestone);
+        box(scene,7.5,(wing+5)/2,mid,1,wing-5,width,brick[1]);
+      }else{
+        arcade(scene,-8.2,a+pitch/2,5.3,pitch,8,5.8,.75,brick[0]);
+        box(scene,-7.4,2.55,mid,1.5,5.1,width,limestone);
+      }
+      for(let i=0;i<8;i++){
+        const z=a+(i+.5)*pitch;
+        for(const y of side===1?[7.6,12.4]:[2.5,8.3]){
+          const face=side===1?8.03:(y<4?-8.2:-6.48);
+          box(scene,face,y,z,.13,2.65,1.55,trim);
+          box(scene,face+side*.1,y,z,.12,2.39,1.29,glass);
+          box(scene,face+side*.2,y,z,.08,2.4,.09,limestone);
         }
       }
     }
   }
-  const shape=new T.Shape();
-  shape.moveTo(-3.26,3.15); shape.absarc(0,3.15,3.26,Math.PI,0,true);
-  shape.lineTo(3.26,12.2); shape.lineTo(-3.26,12.2);shape.closePath();
-  const geo=new T.ExtrudeGeometry(shape,{depth:15.3,bevelEnabled:false});
-  geo.rotateY(Math.PI/2);
-  const arch=new T.Mesh(geo,brick[1]);arch.position.x=-7.65;scene.add(arch);
-  for(const x of [-7.83,7.83]) {
-    const ring=new T.Mesh(new T.RingGeometry(3.26,3.78,30,1,0,Math.PI),new T.MeshStandardMaterial({color:0xf6ddba,side:T.DoubleSide}));
-    ring.rotation.y=Math.PI/2;ring.position.set(x,3.15,0);scene.add(ring);
-    for(const z of [-3.51,3.51]) box(scene,x,1.58,z,.32,3.16,.5,trim);
-  }
-  box(scene,0,12.4,0,16.4,.65,9.5,trim);
-  for(const z of [-10,10]) {
-    box(scene,0,12.9,z,15.7,3.9,6.8,brick[0]);
-    box(scene,0,14.95,z,16.2,.55,7.25,tile);
-    for(const x of [-7.9,7.9]) box(scene,x,13.1,z,.2,2.0,1.5,glass);
+  const opening=3.28,spring=5.1;
+  for(const sign of [-1,1])box(scene,0,tower/2-.4,sign*4.64,15.6,tower+.8,2.72,brick[0]);
+  const portal=new T.Mesh(spandrel,brick[0]);
+  portal.position.set(-7.8,spring,0);portal.scale.set(15.6,opening,opening);scene.add(portal);
+  const top=spring+1.14*opening;
+  box(scene,0,(top+tower)/2,0,15.6,tower-top,opening*2,brick[0]);
+  box(scene,0,tower-.06,0,16.4,.44,12.5,limestone);
+  for(const side of [-1,1]){
+    const x=side*7.8;
+    for(let k=0;k<3;k++){
+      const radius=opening+k*.19;
+      const ring=new T.Mesh(new T.RingGeometry(radius,radius+.21,40,1,0,Math.PI),
+        new T.MeshStandardMaterial({color:[0xc9ac9f,0xf0dec4,0xcfae92][k],side:T.DoubleSide}));
+      ring.rotation.y=Math.PI/2;ring.position.set(x+side*(.26-k*.07),spring,0);scene.add(ring);
+      for(const sign of [-1,1])box(scene,ring.position.x,spring/2,sign*(radius+.10),.17,spring,.21,granite);
+    }
+    for(let y=.35;y<10;y+=.84){
+      for(const sign of [-1,1])box(scene,x+side*.1,y,sign*4.96,.24,.34,1.99,trim);
+    }
+    box(scene,x+side*.12,tower-3.65,0,.27,3.45,7.6,recess);
+    arcade(scene,side<0?-8.3:7.98,-3,tower-5.35,1.2,6,2.55,.32,limestone);
+    for(const y of [10.1,tower-5.6,tower-.65])box(scene,x+side*.16,y,0,.35,.28,12,limestone);
   }
 }
 function batchWorld(group,pavingGeometry) {
@@ -173,6 +208,7 @@ export function createWorld(parent) {
     const path=walkway(points[i-1],points[i],type==='service'?5.4:2.6,.07);
     if(path)paths.push(path);
   }
+  paths.push(walkway([10,0],[30,-1.6],17,.095));
   paths.push(walkway([-63,0],[198,-5],6.6,.10));
   for(let i=1;i<route.length;i++)paths.push(walkway(route[i-1],route[i],3.05,.13));
   const paving=mergeGeometries(paths);paving.computeVertexNormals();
@@ -182,21 +218,40 @@ export function createWorld(parent) {
     if(name==='Lovett Hall') continue;
     const first=scene.children.length;
     const isLibrary=name==='Fondren Library';
-    const h=isLibrary?17:Math.min(height,20);
+    const h=isLibrary?landmarks.libraryBase:Math.min(height,20);
     surface(scene,p,brick[2],h+2,-2);
     surface(scene,p,trim,.32,h);
     const minX=Math.min(...p.map(q=>q[0])), maxX=Math.max(...p.map(q=>q[0]));
     const minZ=Math.min(...p.map(q=>q[1])), maxZ=Math.max(...p.map(q=>q[1]));
     if(isLibrary) {
-      box(scene,204,2.4,-5,3.4,4.8,13.3,trim);
-      box(scene,202.25,2.05,-5,.18,3.6,9.8,glass);
-      for(let z=-10;z<=0;z+=2) box(scene,202.08,2.05,z,.24,3.8,.18,trim);
+      for(const [rise,outline] of landmarks.libraryTiers)
+        surface(scene,outline,brick[1],2,h+rise-2);
+      // The east arcade follows the angled Quad frontage, with the tall reading-room windows behind.
+      for(let i=0;i<12;i++){
+        const z=-43+i*4.65, x=204.4+.08*z;
+        box(scene,x+1,3.05,z,2.4,6.1,4.65,recess);
+        arcade(scene,x-1.8,z,0,4.65,1,3.45,.85,limestone);
+        box(scene,x-1.3,5.95,z,1.1,.4,4.73,granite);
+      }
+      box(scene,206.4,10.7,-16,4.7,9.4,10,brick[0]);
+      box(scene,206.4,15.48,-16,4.9,.25,10.3,limestone);
+      for(let i=-1;i<=1;i++){
+        const z=-16+i*1.85;
+        box(scene,204.05,10.7,z,1.3,8.4,1.43,limestone);
+        box(scene,203.32,10.7,z,.16,8.02,1.14,glass);
+        for(const y of [8.4,10.7,13])box(scene,203.19,y,z,.12,.1,1.18,trim);
+      }
     }
     for(let z=minZ+3;z<maxZ-2;z+=3.4) {
       let x=minX;
       while(x<maxX&&!inside(x,z,p)) x+=.13;
       if(x>=maxX) continue;
-      for(let y=isLibrary?7.2:2.8;y<h-1;y+=3.8) {
+      for(let y=isLibrary?8.8:2.8;y<(isLibrary?13:h-1);y+=3.8) {
+        if(isLibrary){
+          const row=landmarks.libraryTiers.filter(([rise,p])=>h+rise>=y+1.15&&inside(x+2,z,p));
+          if(!row.length)continue;
+          box(scene,x+1.36,y,z,3.2,3.85,3.45,brick[1]);
+        }
         box(scene,x-.04,y,z,.23,2.22,1.62,trim);
         box(scene,x-.17,y,z,.18,1.9,1.26,glass);
       }
@@ -210,23 +265,30 @@ export function createWorld(parent) {
   for(const z of [-23,21])box(scene,0,elevation(0,z)-.4,z,15.1,1.5,36,brick[1]);
   let seed=3427;
   const random=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;};
-  const avenue = [[-34,-11],[-34,11],[-23,-13],[-23,13],[-14,-13],[-14,13],[20,-17],[20,19],[54,-11],[75,10],[108,9],[125,-17],[158,-13],[184,-15]];
-  for(let i=0;i<128;i++) {
-    const [x,z]=avenue[i] ?? [-63+270*random(),-82+166*random()];
-    const course=route.some(([a,b],idx)=>{
-      if(!idx)return false;
-      const [c,d]=route[idx-1],dx=a-c,dz=b-d;
-      const t=T.MathUtils.clamp(((x-c)*dx+(z-d)*dz)/(dx*dx+dz*dz),0,1);
-      return Math.hypot(x-c-dx*t,z-d-dz*t)<5.5;
-    });
-    if(i>=avenue.length&&(course||Math.abs(z)<6||x>-14&&x<15||obstacles.some(p=>inside(x,z,p))))continue;
-    const s=1.05+random()*1.45;
-    const base=elevation(x,z);
-    box(scene,x,base+1.15*s,z,.43*s,2.4*s,.43*s,bark);
-    for(let n=0;n<6;n++) {
-      const crown=new T.Mesh(foliage,leaf[(i+n)%leaf.length]);
-      crown.position.set(x+Math.cos(n*2.4)*s*1.2,base+(2.42+random())*s,z+Math.sin(n*2.4)*s*1.15);
-      crown.scale.set((1.27+random()*.45)*s,(.90+random()*.30)*s,(1.2+random()*.55)*s);crown.rotation.y=random()*7;scene.add(crown);
+  const crowns=[...landmarks.crowns];
+  // Young trees in the redesigned planting beds postdate the point survey.
+  for(const [x,z] of [[52,-19],[68,-23],[87,-16],[103,-8],[124,2],[135,10],[149,15],[165,-22],[172,-30]])
+    crowns.push([x,z,3.8,1.65,1.55]);
+  const branchGeometry=new T.CylinderGeometry(.65,1,1,8);
+  for(const [x,z,height,rx,rz] of crowns){
+    const base=elevation(x,z), trunkHeight=height*.43;
+    const trunk=new T.Mesh(branchGeometry,bark);
+    trunk.position.set(x,base+trunkHeight*.5,z);
+    trunk.scale.set(height*.025,trunkHeight,height*.025);scene.add(trunk);
+    for(let n=0;n<8;n++){
+      const angle=n*2.4+random()*.35;
+      const lateral=n===0?0:.56+random()*.13;
+      const dx=Math.cos(angle)*lateral*rx,dz=Math.sin(angle)*lateral*rz;
+      const top=n===0?height:height*(.78+random()*.18);
+      const depth=height*.22;
+      const limb=new T.Vector3(dx,height*.29,dz);
+      const branch=new T.Mesh(branchGeometry,bark);
+      branch.position.set(x+dx*.5,base+height*.31+limb.y*.5,z+dz*.5);
+      branch.scale.set(height*.012,limb.length(),height*.012);
+      branch.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),limb.normalize());scene.add(branch);
+      const crown=new T.Mesh(foliage,leaf[Math.floor(random()*leaf.length)]);
+      crown.position.set(x+dx,base+top-depth,z+dz);
+      crown.scale.set(rx*.53,depth,rz*.53);crown.rotation.y=random()*.4;scene.add(crown);
     }
   }
   const tuftGeometry = new T.ConeGeometry(.19,.42,3);
