@@ -38,8 +38,15 @@
     <div id="error" class="error" role="alert" hidden>The 3D scene needs a browser with WebGL 2 enabled.</div>
   </section>
   <aside class="guide" aria-label="Campus guide">
-    <div class="guide-top"><span class="eyebrow">FIELD MAP</span></div>
-    <canvas id="map" width="560" height="360" role="img" aria-label="Map of the Academic Quad with Sallyport to the left, Fondren Library to the right, and the scooter loop between them"></canvas>
+    <div class="guide-top"><span class="eyebrow">CAMPUS MAP</span><button id="map-scale" type="button">Whole campus</button></div>
+    <canvas id="map" width="560" height="360" role="img" aria-label="Campus map showing your position and residential colleges"></canvas>
+    <label class="directory" for="destinations">Travel to
+      <select id="destinations">
+        <option value="">Choose a destination</option>
+        <optgroup id="college-options" label="Residential colleges"></optgroup>
+        <optgroup id="landmark-options" label="Campus landmarks"></optgroup>
+      </select>
+    </label>
     <div class="activity">
       <span class="eyebrow">TIME TRIAL</span>
       <h2>Quad Scooter Loop</h2>

@@ -8,9 +8,9 @@ import rasterio
 from rasterio.warp import transform
 
 
-X_MIN, X_MAX = -88, 304
-Z_MIN, Z_MAX = -100, 108
-STEP = 2
+X_MIN, X_MAX = -536, 1480
+Z_MIN, Z_MAX = -548, 672
+STEP = 4
 
 
 def longitude_latitude(x, z):

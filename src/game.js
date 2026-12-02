@@ -1,7 +1,9 @@
 import * as T from 'three';
 import campus from './campus.json';
 import { twilight } from './atmosphere.js';
-import { avatar, scooter, blocked, box, createWorld, route, spawn } from './world.js';
+import { avatar, scooter, box, createWorld, route, spawn } from './world.js';
+import { blocked, placeName } from './geography.js';
+import { campusMap } from './campus-map.js';
 import { elevation } from './terrain.js';
 
 const $ = (id) => document.getElementById(id);
@@ -76,25 +78,13 @@ function run() {
   });
 
   const keys=new Set(), pos=new T.Vector2(...spawn);
-  const map=$('map'), mapCtx=map.getContext('2d');
-  const mapBase=document.createElement('canvas');mapBase.width=map.width;mapBase.height=map.height;
-  const base=mapBase.getContext('2d');
-  const mapX=x=>126+x*1.76, mapY=z=>180+z*2.45;
-  function trace(ctx,points) {
-    ctx.beginPath();
-    points.forEach(([x,z],i)=>ctx[i?'lineTo':'moveTo'](mapX(x),mapY(z)));
-  }
-  base.fillStyle='#e7ebdb';base.fillRect(0,0,map.width,map.height);
-  base.strokeStyle='#d5dac8';base.lineWidth=1;
-  for(let x=0;x<map.width;x+=28){base.beginPath();base.moveTo(x,0);base.lineTo(x,360);base.stroke();}
-  for(let y=0;y<map.height;y+=28){base.beginPath();base.moveTo(0,y);base.lineTo(560,y);base.stroke();}
-  for(const [,points] of campus.paths){trace(base,points);base.strokeStyle='#f9f6e9';base.lineWidth=4;base.stroke();}
-  for(const [name,,points] of campus.buildings){
-    trace(base,points);base.closePath();base.fillStyle=name==='Lovett Hall'||name==='Fondren Library'?'#aa9580':'#c9baa2';base.fill();
-  }
-  trace(base,route);base.setLineDash([9,6]);base.strokeStyle='#647a42';base.lineWidth=4;base.stroke();base.setLineDash([]);
-  base.fillStyle='#243d43';base.font='700 19px system-ui';base.textAlign='center';
-  for(const [label,x,z] of [['SALLYPORT',17,56],['THE QUAD',104,-5],['FONDREN',215,29]])base.fillText(label,mapX(x),mapY(z));
+  const paintMap=campusMap($('map'),route);
+  let wide=false;
+  $('map-scale').onclick=()=>{
+    wide=!wide;
+    $('map-scale').textContent=wide?'Nearby':'Whole campus';
+    drawMap();
+  };
   let mounted=false, yaw=0, heading=0, speed=0, pitch=.12, dragStart, gait=0;
   let checkpoint=0, race='idle', started=0, elapsed=0, best;
   try { const time=Number(localStorage.getItem('rice-quad-scooter-best')); if(time>0&&Number.isFinite(time))best=time; } catch {}
@@ -138,6 +128,24 @@ function run() {
       mounted=true;pos.copy(parked);speed=0;
     }
   }
+  const directory=$('destinations');
+  for(const [index,[name,kind]] of campus.destinations.entries()){
+    $(kind+'-options').append(new Option(name,index));
+  }
+  directory.onchange=()=>{
+    if(directory.value==='')return;
+    const [, ,x,z,angle]=campus.destinations[Number(directory.value)];
+    resetRace();pos.set(x,z);parked.copy(pos);
+    if(!mounted){
+      for(const offset of [1.5,-1.5]){
+        const sx=x-Math.sin(angle)*offset,sz=z+Math.cos(angle)*offset;
+        if(!blocked(sx,sz)){parked.set(sx,sz);break;}
+      }
+    }
+    speed=0;heading=angle;yaw=mounted?0:angle;pitch=.12;
+    cameraAngle=angle;cameraPitch=pitch;visualHeading=angle;
+    directory.value='';keys.clear();renderer.domElement.focus({preventScroll:true});
+  };
   $('start-race').onclick=startRace;
   $('help').onclick=()=>{
     const panel=$('controls');panel.hidden=!panel.hidden;
@@ -146,6 +154,7 @@ function run() {
   $('touch-scooter').onclick=toggleScooter;
   const allowed = /^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space|Key[ER]|Escape)$/;
   window.addEventListener('keydown',event=>{
+    if(event.target.closest?.('select'))return;
     if(event.ctrlKey||event.metaKey||event.altKey||!allowed.test(event.code))return;
     if(event.code==='Space'&&event.target.closest?.('button'))return;
     event.preventDefault();keys.add(event.code);
@@ -223,7 +232,7 @@ function run() {
         }
       }
     }
-    $('location').textContent=pos.x<24?'Sallyport':pos.x>164?'Fondren Library':'Academic Quad';
+    $('location').textContent=placeName(pos.x,pos.y);
     $('mode').textContent=mounted?'ON SCOOTER':'ON FOOT';
     $('ride-hint').hidden=!mounted&&pos.distanceTo(parked)>=3.4||race==='running'||race==='ready';
     $('ride-text').textContent=mounted?'Dismount':'Ride scooter';
@@ -240,17 +249,8 @@ function run() {
   }
 
   function drawMap(){
-    mapCtx.drawImage(mapBase,0,0);
-    if(race==='ready'||race==='running'){
-      const [x,z]=route[checkpoint+1];
-      mapCtx.fillStyle='#718941';mapCtx.beginPath();mapCtx.arc(mapX(x),mapY(z),11,0,Math.PI*2);mapCtx.fill();
-      mapCtx.strokeStyle='#fffaf0';mapCtx.lineWidth=3;mapCtx.stroke();
-    }
-    mapCtx.save();
-    mapCtx.translate(mapX(pos.x),mapY(pos.y));mapCtx.rotate(heading);
-    mapCtx.fillStyle='#1a3d62';mapCtx.strokeStyle='#fffaf0';mapCtx.lineWidth=3;
-    mapCtx.beginPath();mapCtx.moveTo(12,0);mapCtx.lineTo(-8,-8);mapCtx.lineTo(-4,0);mapCtx.lineTo(-8,8);mapCtx.closePath();mapCtx.stroke();mapCtx.fill();
-    mapCtx.restore();
+    const gate=(race==='running'||race==='ready')?route[checkpoint+1]:null;
+    paintMap(pos.x,pos.y,heading,gate,wide);
   }
 
   const aim=new T.Vector3(), goal=new T.Vector3();

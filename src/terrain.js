@@ -15,19 +15,26 @@ export function elevation(worldX,worldZ) {
 }
 
 export function terrainMesh(shadeAt) {
-  const width=(columns-1)*step, depth=(rows-1)*step;
-  const geometry=new T.PlaneGeometry(width,depth,columns-1,rows-1);
-  geometry.rotateX(-Math.PI/2);
-  geometry.translate(x+width/2,0,z+depth/2);
-  const positions=geometry.attributes.position;
-  const colors=[];
-  for(let k=0;k<positions.count;k++){
-    const worldX=positions.getX(k),worldZ=positions.getZ(k);
-    positions.setY(k,centimeters[k]*.01);
-    const tint=shadeAt(worldX,worldZ);
-    colors.push(tint.r,tint.g,tint.b);
+  const group=new T.Group();
+  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:1});
+  // Each tile can be culled separately as the player crosses the campus.
+  const tileCells=32;
+  for(let j=0;j<rows-1;j+=tileCells)for(let i=0;i<columns-1;i+=tileCells){
+    const w=Math.min(tileCells,columns-1-i), h=Math.min(tileCells,rows-1-j);
+    const geometry=new T.PlaneGeometry(w*step,h*step,w,h);
+    geometry.rotateX(-Math.PI/2);
+    geometry.translate(x+(i+w/2)*step,0,z+(j+h/2)*step);
+    const positions=geometry.attributes.position;
+    const colors=new Float32Array(positions.count*3);
+    for(let k=0;k<positions.count;k++){
+      const col=i+k%(w+1),row=j+Math.floor(k/(w+1));
+      positions.setY(k,height(col,row));
+      shadeAt(x+col*step,z+row*step).toArray(colors,k*3);
+    }
+    geometry.setAttribute('color',new T.BufferAttribute(colors,3));
+    geometry.computeVertexNormals();
+    const tile=new T.Mesh(geometry,material);
+    tile.receiveShadow=true;group.add(tile);
   }
-  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-  geometry.computeVertexNormals();
-  return new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,roughness:1}));
+  return group;
 }

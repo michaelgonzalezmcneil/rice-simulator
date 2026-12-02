@@ -1,6 +1,6 @@
 # Rice Simulator
 
-A walkable, stylized 3D slice of Rice University in your browser. Spawn at the Sallyport, walk across the Academic Quad to Fondren Library, or ride a timed seven-gate scooter loop. The game loads directly into campus.
+Explore Rice University’s main Houston campus in your browser. Walk or ride from the Sallyport to all 12 residential colleges, across the Academic Quad, and west to Rice Stadium. The original seven-gate Quad scooter loop starts with R. The game loads directly into campus.
 
 Plain JavaScript and Three.js handle rendering, movement, and the scooter trial. Python tools serve the game locally and prepare the OpenStreetMap and terrain data. The visual approach was inspired by [Stanford Simulator](https://github.com/matthewyuart/stanford-simulator).
 
@@ -18,7 +18,7 @@ Open [http://127.0.0.1:8784/](http://127.0.0.1:8784/) in a browser with WebGL 2.
 
 | Input | Action |
 | --- | --- |
-| WASD or arrow keys | Walk, or pedal and steer on a scooter |
+| WASD or arrow keys | Walk, or accelerate and steer on a scooter |
 | Drag the scene | Orbit the camera |
 | Shift | Sprint on foot |
 | Space | Brake on the scooter |
@@ -26,7 +26,9 @@ Open [http://127.0.0.1:8784/](http://127.0.0.1:8784/) in a browser with WebGL 2.
 | R | Start or retry the scooter loop |
 | Esc | Return to the Sallyport |
 
-Pedal to start the timer and pass all seven gates in order. Your personal best is stored in your browser for the address you play on, when storage is available.
+Choose a college or landmark under **Travel to** to jump to its exterior, with your scooter beside you if you arrive on foot. **Whole campus** switches the nearby map to a campus overview.
+
+Accelerate to start the timer and pass all seven gates in order. Your personal best is stored in your browser for the address you play on, when storage is available.
 
 ## Layout
 
@@ -34,8 +36,8 @@ Pedal to start the timer and pass all seven gates in order. Your personal best i
 | --- | --- |
 | `src/game.js` | Input, movement, camera, minimap, and time trial |
 | `src/world.js` | Campus geometry, collision, character, and scooter |
-| `src/atmosphere.js` | Sky, fog, daylight, and shadows |
-| `src/terrain.js`, `src/terrain.json` | Terrain mesh, elevation sampler, and 2-meter game grid |
+| `src/atmosphere.js` | Sky, fog, dusk lighting, and shadows |
+| `src/terrain.js`, `src/terrain.json` | Terrain mesh, elevation sampler, and 4-meter campus grid |
 | `src/campus.json` | Projected OpenStreetMap buildings, paths, and green spaces |
 | `src/template.html`, `src/style.css` | Game HUD and controls |
 | `tools/serve.py`, `tools/build_campus.py`, `tools/build_terrain.py` | Python server and map/elevation converters |
@@ -55,12 +57,12 @@ After editing the game, reload and check that you spawn at the Sallyport, can wa
 
 ## Map data and credits
 
-The bundled map uses a rotated local projection of [OpenStreetMap](https://www.openstreetmap.org/copyright) data, © OpenStreetMap contributors, under the ODbL. Ground elevation comes from the [2024 USGS Houston LiDAR-derived DEM](https://www.fisheries.noaa.gov/inport/item/79717). Buildings and trees are stylized, and the scooter route is fictional. This is an unofficial campus game.
+The bundled map uses a rotated local projection of [OpenStreetMap](https://www.openstreetmap.org/copyright) data, © OpenStreetMap contributors, under the ODbL. Ground elevation comes from the [2024 USGS Houston LiDAR-derived DEM](https://www.fisheries.noaa.gov/inport/item/79717). The boundary, paths and building footprints follow OpenStreetMap. College visits are outdoors, with stylized façades and signs. Beyond the Quad, mapped trees are supplemented by procedural planting along walks. The scooter route is fictional. This is an unofficial campus game.
 
-To refresh the map, download an [OSM XML extract for the campus area](https://api.openstreetmap.org/api/0.6/map?bbox=-95.4015,29.7166,-95.3974,29.7206), then run:
+To refresh the map, download an [OSM XML extract for the campus area](https://api.openstreetmap.org/api/0.6/map?bbox=-95.4132,29.7101,-95.3929,29.7230), then run:
 
 ```sh
-python3 tools/build_campus.py rice.osm src/campus.json
+uv run --with shapely python tools/build_campus.py rice.osm src/campus.json
 npm run build
 ```
 
@@ -74,6 +76,8 @@ uv run --with rasterio python tools/build_terrain.py src/terrain.json \
   "$base/USGS_1M_15_x26y330_TX_Houston_B24.tif"
 npm run build
 ```
+
+The residential college directory follows [Rice Student Life](https://studentlife.rice.edu/dou/departments/residential-colleges), including Chao and the relocated Lovett College. Main Street Residence is separate from the residential colleges.
 
 ### Landmark and canopy sources
 
