@@ -206,3 +206,8 @@ kbd{display:inline-block;border:1px solid #a4b3b6;border-radius:4px;padding:1px 
 }
 
 .app:has(#walk-panel:not([hidden])) .ride-hint{display:none}
+
+@media(max-width:350px){
+  .mast{right:10px}
+  .mast .symbol{display:none}
+}

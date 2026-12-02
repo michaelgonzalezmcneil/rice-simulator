@@ -15,6 +15,8 @@ const $ = (id) => document.getElementById(id);
 let renderer;
 const loading = $('loading');
 const app = document.querySelector('.app');
+const gateHalfWidth = 2.85;
+const gatePostWidth = .18;
 if(solarElevation(new Date())<0)loading.classList.add('after-sunset');
 function startupError(message, error) {
   if (error) console.error(error);
@@ -88,8 +90,8 @@ function run(quad) {
     group.position.set(x,elevation(x,z),z);
     group.rotation.y=-Math.atan2(z-previous[1],x-previous[0]);
     const mat=new T.MeshBasicMaterial({color:0xd5f886});
-    for(const side of [-1,1]) box(group,0,1.8,side*2.85,.19,3.6,.18,mat);
-    box(group,0,3.54,0,.19,.2,5.7,mat);
+    for(const side of [-1,1]) box(group,0,1.8,side*gateHalfWidth,.19,3.6,gatePostWidth,mat);
+    box(group,0,3.54,0,.19,.2,gateHalfWidth*2,mat);
     const label=document.createElement('canvas');label.width=256;label.height=64;
     const ink=label.getContext('2d');ink.fillStyle='#203a43';ink.fillRect(0,0,256,64);
     ink.fillStyle='#e4ffb0';ink.textAlign='center';ink.font='bold 34px system-ui';
@@ -271,6 +273,19 @@ function run(quad) {
     if(free(pos.x,pos.y+dz))pos.y+=dz;
   }
   function has(...codes){return codes.some(code=>keys.has(code));}
+  function crossedGate(previousX, previousZ) {
+    const gate = gates[checkpoint];
+    const { x, z } = gate.position;
+    const forwardX = Math.cos(gate.rotation.y);
+    const forwardZ = -Math.sin(gate.rotation.y);
+    const before = (previousX-x)*forwardX+(previousZ-z)*forwardZ;
+    const after = (pos.x-x)*forwardX+(pos.y-z)*forwardZ;
+    if ((before<0)===(after<0)) return false;
+    const crossing = before/(before-after);
+    const crossX = T.MathUtils.lerp(previousX,pos.x,crossing)-x;
+    const crossZ = T.MathUtils.lerp(previousZ,pos.y,crossing)-z;
+    return Math.abs(crossZ*forwardX-crossX*forwardZ)<gateHalfWidth-gatePostWidth/2;
+  }
   function simulate(dt, now) {
     if(fieldGuide.sourcesOpen)keys.clear();
     const forward=Number(has('KeyW','ArrowUp'))-Number(has('KeyS','ArrowDown'));
@@ -297,8 +312,7 @@ function run(quad) {
     if(race==='running'){
       elapsed=now-started;
       $('clock').textContent=format(elapsed);
-      const [x,z]=route[checkpoint+1];
-      if(Math.hypot(pos.x-x,pos.y-z)<3.6){
+      if(crossedGate(previousX,previousZ)){
         checkpoint++;
         if(checkpoint<gates.length)showCheckpoint();
         else {
