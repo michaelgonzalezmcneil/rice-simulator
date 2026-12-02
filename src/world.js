@@ -2,7 +2,12 @@ import * as T from 'three';
 import campus from './campus.json';
 import { inside, blocked, polygonIndex } from './geography.js';
 import landmarks from './landmarks.json';
+import { destinations, isMcMurtryCommons } from './campus-places.js';
+import { addCollegeArchitecture, addDuncanCommons, addMcMurtryCommons } from './college-architecture.js';
+import { addDuncanPool, addQuadLandscape, onQuadLandscape } from './quad-landscape.js';
 import { elevation, terrainMesh } from './terrain.js';
+import { stadiumBowlFootprint, stadiumHeight, withinStadiumBowl } from './stadium-layout.js';
+import { addRiceStadium } from './stadium.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const route = [
@@ -95,6 +100,8 @@ function liftSince(group,index,offset) {
   for(let i=index;i<group.children.length;i++)group.children[i].position.y+=offset;
 }
 const limestone=material(0xe9d7b7), granite=material(0xd3afa1), recess=material(0x303333);
+const archStone = material(0xd6c2a9);
+const ribStone = new T.MeshStandardMaterial({color:0xdbcaac,side:T.DoubleSide,roughness:.88});
 const archShape=new T.Shape();
 archShape.moveTo(-1,0);archShape.absarc(0,0,1,Math.PI,0,true);
 archShape.lineTo(1,1.14);archShape.lineTo(-1,1.14);archShape.closePath();
@@ -121,13 +128,24 @@ function facade(scene) {
       const x=side*7.5;
       box(scene,x,5.2,mid,2.3,.28,width,limestone);
       box(scene,x,wing-.4,mid,2.2,.65,width,limestone);
+      box(scene,x,wing+.15,mid,2.35,.32,width,brick[0]);
+      for (const z of [a+1.9,b-1.9]){
+        box(scene,x,wing/2,z,2.0,wing+.9,2.9,brick[0]);
+        box(scene,x,wing+.42,z,2.18,.24,3.12,limestone);
+      }
       const pitch=width/8;
       if(side===1){
         arcade(scene,7, a+pitch/2,0,pitch,8,2.2,.9,limestone);
         box(scene,7.5,(wing+5)/2,mid,1,wing-5,width,brick[1]);
       }else{
-        arcade(scene,-8.2,a+pitch/2,5.3,pitch,8,5.8,.75,brick[0]);
-        box(scene,-7.4,2.55,mid,1.5,5.1,width,limestone);
+        arcade(scene,-8.36,a+pitch/2,5.1,pitch,8,5.85,.94,brick[0]);
+        box(scene,-7.37,2.2,mid,1.4,4.4,width,brick[1]);
+        for (const y of [.42,1.26,2.12,3.1,4.1])box(scene,-8.12,y,mid,.14,.19,width,limestone);
+        for(let i=1;i<8;i++){
+          const z=a+i*pitch;
+          box(scene,-8.43,8.43,z,.25,5.98,.32,archStone);
+          box(scene,-8.52,11.41,z,.32,.34,.51,limestone);
+        }
       }
       for(let i=0;i<8;i++){
         const z=a+(i+.5)*pitch;
@@ -147,6 +165,15 @@ function facade(scene) {
   const top=spring+1.14*opening;
   box(scene,0,(top+tower)/2,0,15.6,tower-top,opening*2,brick[0]);
   box(scene,0,tower-.06,0,16.4,.44,12.5,limestone);
+  for(const z of [-5.6,5.6]){
+    box(scene,-5.9,tower+.48,z,1.52,1.1,1.48,brick[0]);
+    box(scene,-5.9,tower+1.06,z,1.65,.22,1.6,limestone);
+  }
+  for(const x of [-4.5,0,4.5]){
+    const rib=new T.Mesh(new T.RingGeometry(opening-.07,opening+.32,36,1,0,Math.PI),ribStone);
+    rib.rotation.y=Math.PI/2;rib.position.set(x,spring,0);scene.add(rib);
+    for(const z of [-opening,opening])box(scene,x,spring*.5,z,.28,spring,.17,archStone);
+  }
   for(const side of [-1,1]){
     const x=side*7.8;
     for(let k=0;k<3;k++){
@@ -156,8 +183,23 @@ function facade(scene) {
       ring.rotation.y=Math.PI/2;ring.position.set(x+side*(.26-k*.07),spring,0);scene.add(ring);
       for(const sign of [-1,1])box(scene,ring.position.x,spring/2,sign*(radius+.10),.17,spring,.21,granite);
     }
+    for(let step=0;step<=16;step++){
+      const theta=(step+.5)*Math.PI/17, radius=opening+.44;
+      const stone=box(scene,x+side*.29,spring+Math.sin(theta)*radius,Math.cos(theta)*radius,
+        .23,.39,.62,step%3===0?limestone:archStone);
+      stone.rotation.x=theta-Math.PI/2;
+    }
     for(let y=.35;y<10;y+=.84){
       for(const sign of [-1,1])box(scene,x+side*.1,y,sign*4.96,.24,.34,1.99,trim);
+    }
+    for(const z of [-5.65,5.65]){
+      box(scene,x+side*.14,10.4,z,.42,20.4,.34,archStone);
+      box(scene,x+side*.37,18.1,z,.29,.42,.63,limestone);
+    }
+    for(const z of [-2.05,0,2.05]){
+      box(scene,x+side*.2,12.35,z,.36,2.65,1.22,limestone);
+      box(scene,x+side*.42,12.34,z,.15,2.19,.78,glass);
+      box(scene,x+side*.52,12.34,z,.09,2.22,.07,archStone);
     }
     box(scene,x+side*.12,tower-3.65,0,.27,3.45,7.6,recess);
     arcade(scene,side<0?-8.3:7.98,-3,tower-5.35,1.2,6,2.55,.32,limestone);
@@ -191,7 +233,7 @@ function batchWorld(group) {
 function pathLamps(scene, parent) {
   const posts = [[-17,-4.8],[-15,4.8],[14,-6],[18,6],[44,-6],[73,3.5],
     [97,-7.3],[125,2.4],[153,-8.3],[180,1.4],[196,-9.8],[195,5]];
-  for(const [,kind,x,z,angle] of campus.destinations){
+  for(const [,kind,x,z,angle] of destinations){
     if(kind!=='college')continue;
     const lx=x+Math.cos(angle)*6+Math.sin(angle)*3, lz=z+Math.sin(angle)*6-Math.cos(angle)*3;
     if(!blocked(lx,lz))posts.push([lx,lz]);
@@ -243,10 +285,13 @@ function pathLamps(scene, parent) {
 }
 function collegeSigns(parent) {
   const panel=new T.PlaneGeometry(3.2,1.2);
-  for(const [name,kind,x,z,angle] of campus.destinations){
+  for(const [name,kind,x,z,angle] of destinations){
     if(kind!=='college')continue;
-    const sx=x+Math.cos(angle)*5.5-Math.sin(angle)*2.7;
-    const sz=z+Math.sin(angle)*5.5+Math.cos(angle)*2.7;
+    const dx=Math.cos(angle), dz=Math.sin(angle);
+    const placement = [2.7,-2.7,1.8,-1.8].map(offset => [x+dx*5.5-dz*offset,z+dz*5.5+dx*offset])
+      .find(([sx,sz]) => [-1.65,0,1.65].every(delta => !blocked(sx-dz*delta,sz+dx*delta)));
+    if (!placement) continue;
+    const [sx,sz] = placement;
     const label=document.createElement('canvas');label.width=512;label.height=192;
     const ink=label.getContext('2d');
     ink.fillStyle='#183454';ink.fillRect(0,0,512,192);
@@ -263,24 +308,33 @@ function collegeSigns(parent) {
     }
   }
 }
-export function createWorld(parent) {
+const quadBounds = new T.Box3(new T.Vector3(-64, -100, -60), new T.Vector3(228, 100, 40));
+
+export function nearQuad(mesh) {
+  return new T.Box3().setFromObject(mesh).intersectsBox(quadBounds);
+}
+
+export function createWorld(parent, capture, releasedQuad = false) {
   const scene = new T.Group();
   parent.add(scene);
-  box(scene,480,-9,0,3000,1,2300,backdrop);
+  box(scene,820,-9,-160,3500,1,2500,backdrop);
   const turf = {
     water:new T.Color(0x508f9e), grass:garden, pitch:new T.Color(0x668d52), track:new T.Color(0x926e5d),
     stadium:new T.Color(0x929589), parking:new T.Color(0x787c7e)
   };
   const grounds=polygonIndex([
-    ...campus.grounds.filter(([kind])=>kind!=='stadium').map(([kind,p])=>[p,[],kind]),
+    ...campus.grounds.filter(([kind])=>kind!=='stadium').map(([kind,p,holes=[]])=>[p,holes,kind]),
     ...campus.greens.map(p=>[p,[],'grass']),
-    ...campus.grounds.filter(([kind])=>kind==='stadium').map(([kind,p])=>[p,[],kind])
+    ...campus.grounds.filter(([kind])=>kind==='stadium').map(([kind,p,holes=[]])=>[p,holes,kind])
   ]);
-  parent.add(terrainMesh((x,z)=>{
+  const terrain = terrainMesh((x,z)=>{
     const color=turf[grounds(x,z)?.[2]]??grass;
     const dapple=Math.sin(x*.17+z*.11)*Math.cos(z*.24)+.45*Math.sin(x*.81-z*.43);
     return color.clone().multiplyScalar(1+dapple*.09);
-  }));
+  });
+  if (releasedQuad) for (const tile of terrain.children) tile.visible = !nearQuad(tile);
+  parent.add(terrain);
+  capture?.("terrain", "Terrain", terrain.children);
   const pathTiles=new Map(),pathSurfaces=[];
   const pavement = {asphalt:material(0x60626a), concrete:material(0xcac5b8),
     paving_stones:material(0xb2856c), wood:material(0x9c846a), gravel:material(0xb7ab91),
@@ -296,29 +350,71 @@ export function createWorld(parent) {
     if(!pathTiles.has(key))pathTiles.set(key,{geometries:[],finish});
     pathTiles.get(key).geometries.push(geometry);
   }
-  for(const [type,points,surfaceTag] of campus.paths)for(let i=1;i<points.length;i++){
-    const road=['service','residential','unclassified','living_street'].includes(type);
-    const finish=pavement[surfaceTag]??(['fine_gravel','unpaved','dirt'].includes(surfaceTag)?pavement.gravel:road?pavement.asphalt:sand);
-    pave(points[i-1],points[i],road?5.4:2.6,.07,finish);
+  for(const [type,points,surfaceTag,district] of campus.paths)for(let i=1;i<points.length;i++){
+    const [ax,az]=points[i-1], [bx,bz]=points[i];
+    if (withinStadiumBowl((ax+bx)/2,(az+bz)/2)) continue;
+    const width={secondary:9.4,tertiary:7.2,service:5.4,residential:5.4,unclassified:5.4,living_street:5.4}[type];
+    const finish=pavement[surfaceTag]??(['fine_gravel','unpaved','dirt'].includes(surfaceTag)?pavement.gravel:width?pavement.asphalt:sand);
+    const offset = district === "village" ? (width ? .18 : .24) : .07;
+    pave(points[i-1],points[i],width??2.6,offset,finish);
   }
-  pave([10,0],[30,-1.6],17,.095);
-  pave([-63,0],[198,-5],6.6,.10);
-  for(let i=1;i<route.length;i++)pave(route[i-1],route[i],3.05,.13);
-  for(const {geometries,finish} of pathTiles.values()){
-    const paving=mergeGeometries(geometries);paving.computeVertexNormals();
-    const mesh=new T.Mesh(paving,finish);
-    mesh.receiveShadow=true;parent.add(mesh);
+  if (!capture && !releasedQuad) {
+    for(let i=1;i<route.length;i++)pave(route[i-1],route[i],3.05,.074);
   }
+  function addPaving(skipQuad) {
+    for (const { geometries, finish } of pathTiles.values()) {
+      const paving = mergeGeometries(geometries);
+      paving.computeVertexNormals();
+      const mesh = new T.Mesh(paving, finish);
+      mesh.receiveShadow = true;
+      if (!skipQuad || !nearQuad(mesh)) parent.add(mesh);
+    }
+    pathTiles.clear();
+  }
+  const pathStart = parent.children.length;
+  addPaving(releasedQuad);
 
+  const furnishingStart = scene.children.length;
+  addQuadLandscape(scene,box);
+  addDuncanPool(scene,box);
+  if (releasedQuad) {
+    const replaced = scene.children.slice(furnishingStart).filter(nearQuad);
+    for (const mesh of replaced) scene.remove(mesh);
+    for (let i=1;i<route.length;i++) pave(route[i-1],route[i],3.05,.074);
+    addPaving(false);
+  }
+  capture?.("paths", "Roads, paths and public-space details",
+    [...parent.children.slice(pathStart), ...scene.children.slice(furnishingStart)]);
+  const villageWalls = [material(0xd0b092), material(0xcdc1a8), material(0xb48c79)];
+  const villageAwnings = [material(0x446052), material(0x46576a), material(0x795953)];
   const roofByBuilding=new Map(campus.roofs.map(([id,points,indices])=>[id,{points,indices}]));
-  for(const [index,[name,height,p,holes]] of campus.buildings.entries()) {
-    if(name==='Lovett Hall') continue;
+  for(const [index,[name,height,p,holes,district]] of campus.buildings.entries()) {
+    if(name==='Lovett Hall' || (releasedQuad && name==='Fondren Library')) continue;
     const first=scene.children.length;
+    if (stadiumBowlFootprint(name,p)) {
+      addRiceStadium(scene,box);
+      capture?.("buildings", "Rice Stadium", scene.children.slice(first));
+      continue;
+    }
     const isLibrary=name==='Fondren Library';
     const h=isLibrary?landmarks.libraryBase:height;
+    if (isMcMurtryCommons(name,p)) {
+      addMcMurtryCommons(scene,p,box);
+      capture?.("buildings", "McMurtry Commons", scene.children.slice(first));
+      continue;
+    }
+    const center=p.reduce(([x,z],[a,b])=>[x+a/p.length,z+b/p.length],[0,0]);
+    if (name==='Duncan College' && Math.max(...p.map(q=>q[0]))-Math.min(...p.map(q=>q[0]))<35) {
+      addDuncanCommons(scene,p,surface,box);
+      liftSince(scene,first,elevation(...center));
+      capture?.("buildings", "Duncan Commons", scene.children.slice(first));
+      continue;
+    }
     const dorm = /college|hanszen|dorm|residence/i.test(name);
     const modern = /^(Lovett College|Chao College|Sid Richardson College)$/.test(name);
-    const wall = modern?buffBrick:dorm?warmBrick:brick[2];
+    const village = district === 'village';
+    const storefrontFinish = Math.abs(Math.floor(center[0] + center[1])) % villageWalls.length;
+    const wall = village?villageWalls[storefrontFinish]:modern?buffBrick:dorm?warmBrick:brick[2];
     surface(scene,p,wall,h+3,-3,holes);
     surface(scene,p,trim,.32,h,holes);
     const roof=roofByBuilding.get(index);
@@ -344,11 +440,19 @@ export function createWorld(parent) {
       for(let i=0;i<12;i++){
         const z=-43+i*4.65, x=204.4+.08*z;
         box(scene,x+1,3.05,z,2.4,6.1,4.65,recess);
+        box(scene,x-.16,1.62,z,.15,3.21,3.15,glass);
+        for (const offset of [-1.02,0,1.02])box(scene,x-.26,1.6,z+offset,.12,3.22,.07,dark);
         arcade(scene,x-1.8,z,0,4.65,1,3.45,.85,limestone);
+        box(scene,x-1.36,.22,z-2.32,.72,.44,.76,granite);
         box(scene,x-1.3,5.95,z,1.1,.4,4.73,granite);
       }
       box(scene,206.4,10.7,-16,4.7,9.4,10,brick[0]);
       box(scene,206.4,15.48,-16,4.9,.25,10.3,limestone);
+      box(scene,203.3,2.27,-12.8,.21,4.5,5.2,dark);
+      for (const z of [-14.63,-13.42,-12.21,-11]) {
+        box(scene,203.16,2.01,z,.16,3.93,1.02,glass);
+        box(scene,203.04,1.17,z,.1,.06,.6,limestone);
+      }
       for(let i=-1;i<=1;i++){
         const z=-16+i*1.85;
         box(scene,204.05,10.7,z,1.3,8.4,1.43,limestone);
@@ -362,12 +466,18 @@ export function createWorld(parent) {
         const [a,b]=ring[i],[c,d]=ring[(i+1)%ring.length];
         const length=Math.hypot(c-a,d-b), bays=Math.floor(length/(dorm?4.1:5.8));
         const angle=-Math.atan2(d-b,c-a);
+        const side = village && inside((a+c)/2+Math.sin(angle)*.3,(b+d)/2+Math.cos(angle)*.3,p) ? -1 : 1;
         for(let bay=0;bay<bays;bay++){
           const t=(bay+.5)/bays;
           for(let y=2.3;y<h-.7;y+=3.6){
             const x=a+(c-a)*t,z=b+(d-b)*t;
             const lit=dorm&&Math.cos(x*71.39+y*23.17+z*19.1)>.82;
             box(scene,x,y,z,modern?2.45:dorm?1.5:2.2,modern?2.05:1.65,.26,lit?litWindow:facadeGlass).rotation.y=angle;
+            if(village && ring === p && y === 2.3) {
+              const dx = Math.sin(angle) * side, dz = Math.cos(angle) * side;
+              box(scene,x+dx*.16,1.65,z+dz*.16,3.45,2.8,.19,facadeGlass).rotation.y=angle;
+              box(scene,x+dx*.48,3.22,z+dz*.48,3.85,.19,.96,villageAwnings[storefrontFinish]).rotation.y=angle;
+            }
             if(dorm)box(scene,x,y-(modern?1.05:.85),z,modern?2.72:1.82,.12,.46,trim).rotation.y=angle;
           }
         }
@@ -387,18 +497,23 @@ export function createWorld(parent) {
         box(scene,x-.17,y,z,.18,1.9,1.26,glass);
       }
     }
-    const center=p.reduce(([x,z],[a,b])=>[x+a/p.length,z+b/p.length],[0,0]);
+    addCollegeArchitecture(scene,name,p,h,box);
     liftSince(scene,first,elevation(...center));
+    capture?.("buildings", name, scene.children.slice(first));
   }
-  const first=scene.children.length;
-  facade(scene);
-  liftSince(scene,first,elevation(0,0));
-  for(const z of [-23,21])box(scene,0,elevation(0,z)-.4,z,15.1,1.5,36,brick[1]);
+  if (!releasedQuad) {
+    const first=scene.children.length;
+    facade(scene);
+    liftSince(scene,first,elevation(0,0));
+    for(const z of [-23,21])box(scene,0,elevation(0,z)-.4,z,15.1,1.5,36,brick[1]);
+    capture?.("buildings", "Lovett Hall", scene.children.slice(first));
+  }
+  const treeStart = scene.children.length;
   let seed=3427;
   const random=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;};
   const crowns=[...landmarks.crowns];
   for(const [x,z] of campus.trees){
-    if(x>-65&&x<270&&Math.abs(z)<70)continue;
+    if((x>-65&&x<270&&Math.abs(z)<70)||withinStadiumBowl(x,z))continue;
     crowns.push([x,z,8+random()*3,3.8,4.2]);
   }
   // OSM maps the alignment of a row. Individual crown spacing is estimated.
@@ -409,7 +524,7 @@ export function createWorld(parent) {
       const length=Math.hypot(bx-ax,bz-az);
       while(next<length){
         const x=ax+(bx-ax)*next/length,z=az+(bz-az)*next/length;
-        if(!blocked(x,z)&&!crowns.some(c=>Math.hypot(x-c[0],z-c[1])<5))
+        if(!withinStadiumBowl(x,z)&&!blocked(x,z)&&!crowns.some(c=>Math.hypot(x-c[0],z-c[1])<5))
           crowns.push([x,z,7+random()*3,3.4+random(),3.5+random()]);
         next+=10;
       }
@@ -424,15 +539,17 @@ export function createWorld(parent) {
       for(let t=12;t<length;t+=24){
         const side=random()>.5?5:-5, x=ax+((bx-ax)*t-(bz-az)*side)/length;
         const z=az+((bz-az)*t+(bx-ax)*side)/length;
-        if((x>-70&&x<275&&Math.abs(z)<80)||blocked(x,z)||grounds(x,z)?.[2]==='pitch')continue;
+        if((x>-70&&x<275&&Math.abs(z)<80)||withinStadiumBowl(x,z)||blocked(x,z)||grounds(x,z)?.[2]==='pitch')continue;
         if(crowns.some(c=>Math.hypot(x-c[0],z-c[1])<10))continue;
         crowns.push([x,z,6+random()*4,2.6+random(),3.1+random()]);
       }
     }
   }
-  // Young trees in the redesigned planting beds postdate the point survey.
-  for(const [x,z] of [[52,-19],[68,-23],[87,-16],[103,-8],[124,2],[135,10],[149,15],[165,-22],[172,-30]])
-    crowns.push([x,z,3.8,1.65,1.55]);
+  // The redesign's young trees and paired bald cypresses are visual estimates.
+  for(const [x,z] of [[40,-21],[54,-24],[38,19],[48,20],[99,-34],[121,-32],[136,-24],[145,17],[169,25]])
+    crowns.push([x,z,4.6,1.85,1.7]);
+  for(const x of [17,22,27])for(const z of [-10,10])
+    crowns.push([x,z,6.9,1.12,1.03]);
   const branchGeometry=new T.CylinderGeometry(.65,1,1,8);
   for(const [x,z,height,rx,rz] of crowns){
     const base=elevation(x,z), trunkHeight=height*.43;
@@ -455,6 +572,8 @@ export function createWorld(parent) {
       crown.scale.set(rx*.53,depth,rz*.53);crown.rotation.y=random()*.4;scene.add(crown);
     }
   }
+  capture?.("vegetation", "Trees", scene.children.slice(treeStart), crowns);
+  if (capture) return;
   const tuftGeometry = new T.ConeGeometry(.19,.42,3);
   const tuftMaterial = material(0x8ca34f);
   const tufts = new T.InstancedMesh(tuftGeometry,tuftMaterial,1500);
@@ -462,7 +581,7 @@ export function createWorld(parent) {
   let count = 0;
   for(let i=0;i<3600 && count<1500;i++){
     const x=-48+246*random(),z=-53+78*random();
-    if(Math.abs(z)<7||blocked(x,z)||x<15&&x>-13)continue;
+    if(Math.abs(z)<7||blocked(x,z)||onQuadLandscape(x,z)||x<15&&x>-13)continue;
     if(campus.paths.some(([,points])=>points.slice(1).some(([u,v],j)=>{
       const [a,b]=points[j], dx=u-a,dz=v-b;
       const t=T.MathUtils.clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1),0,1);

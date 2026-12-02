@@ -34,7 +34,7 @@
   </form>
   <header class="mast">
     <div class="wordmark"><span class="symbol" aria-hidden="true"><i></i></span><div><strong>Rice Simulator</strong><small>HOUSTON, TEXAS</small></div></div>
-    <div class="mast-actions"><button id="open-menu" class="icon-button" aria-label="Main menu">☰</button> <button id="help" class="icon-button" aria-label="Controls" aria-expanded="false">?</button></div>
+    <div class="mast-actions"><button id="open-menu" class="icon-button" aria-label="Main menu">☰</button><button id="help" class="icon-button" aria-label="Controls" aria-expanded="false">?</button><button id="source-open" class="icon-button source-button" type="button" aria-label="Sources &amp; credits" aria-haspopup="dialog">Sources</button></div>
   </header>
   <section class="stage" aria-label="Campus simulator">
     <div id="view"></div>
@@ -56,17 +56,43 @@
       <button id="touch-scooter">Scooter</button>
     </div>
     <div id="error" class="error" role="alert" hidden>The 3D scene needs a browser with WebGL 2 enabled.</div>
+    <section id="walk-panel" class="photo-walk" aria-label="Academic Quad photo walk" data-photo-ui hidden>
+      <div class="walk-heading">
+        <p id="walk-count" class="eyebrow"></p>
+        <button id="walk-close" class="quiet-button close-button" type="button" aria-label="Close photo walk">×</button>
+      </div>
+      <h2 id="walk-title" aria-live="polite"></h2>
+      <p id="walk-note"></p>
+      <div class="walk-status"><span id="walk-status" aria-live="polite"></span><span id="walk-distance" aria-hidden="true"></span></div>
+      <div class="walk-actions">
+        <button id="walk-view" class="secondary" type="button">Go to viewpoint</button>
+        <button id="walk-reference" class="quiet-button" type="button" aria-haspopup="dialog">References</button>
+      </div>
+      <div class="walk-nav">
+        <button id="walk-prev" class="quiet-button" type="button">← Previous</button>
+        <button id="walk-next" class="quiet-button" type="button">Next stop →</button>
+      </div>
+    </section>
+    <section id="college-arrival" class="photo-walk" aria-label="Campus arrival" data-photo-ui hidden>
+      <div class="walk-heading">
+        <h2 id="arrival-title"></h2>
+        <button id="arrival-close" class="quiet-button close-button" type="button" aria-label="Dismiss college note">×</button>
+      </div>
+      <p id="arrival-note"></p>
+      <button id="arrival-reference" class="quiet-button" type="button" aria-haspopup="dialog">Architecture sources</button>
+    </section>
   </section>
   <aside class="guide" aria-label="Campus guide">
     <div class="guide-top"><span class="eyebrow">CAMPUS MAP</span><button id="map-scale" type="button">Whole campus</button></div>
     <canvas id="map" width="560" height="360" role="img" aria-label="Campus map showing your position and residential colleges"></canvas>
     <label class="directory" for="destinations">Travel to
       <select id="destinations">
-        <option value="">Choose a destination</option>
+        <option value="">Select a place</option>
         <optgroup id="college-options" label="Residential colleges"></optgroup>
         <optgroup id="landmark-options" label="Campus landmarks"></optgroup>
       </select>
     </label>
+    <button id="walk-open" class="quiet-button guide-walk" type="button" aria-controls="walk-panel" aria-expanded="false">Quad photo walk <span aria-hidden="true">→</span></button>
     <div class="activity">
       <span class="eyebrow">TIME TRIAL</span>
       <h2>Quad Scooter Loop</h2>
@@ -74,6 +100,13 @@
       <button id="start-race" class="secondary">Start scooter loop <span aria-hidden="true">→</span></button>
     </div>
   </aside>
+  <dialog id="source-dialog" class="source-dialog" aria-labelledby="source-title" data-photo-ui>
+    <div class="source-heading">
+      <h2 id="source-title">Sources &amp; credits</h2>
+      <form method="dialog"><button class="quiet-button close-button" aria-label="Close sources" autofocus>×</button></form>
+    </div>
+    <div id="source-content" class="source-content"></div>
+  </dialog>
   <footer><span>Unofficial campus game</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Map © OpenStreetMap contributors</a><a href="https://www.fisheries.noaa.gov/inport/item/79717" target="_blank" rel="noopener">Elevation · USGS</a></footer>
 </main>
 <script>/* GAME */</script>

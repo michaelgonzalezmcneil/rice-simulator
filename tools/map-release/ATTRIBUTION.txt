@@ -1,0 +1,8 @@
+Contains data from the Rice Open Campus Map and © OpenStreetMap contributors, ODbL 1.0.
+https://www.openstreetmap.org/copyright
+
+Elevation and LiDAR: U.S. Geological Survey, 3D Elevation Program.
+Source geometry and authored details: Rice Simulator.
+https://github.com/michaelgonzalezmcneil/rice-simulator
+
+Rice Open Campus Map is an unofficial project.

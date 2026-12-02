@@ -1,4 +1,6 @@
 import campus from './campus.json';
+import { stadiumPoint } from './stadium-layout.js';
+import { destinations } from './campus-places.js';
 
 export function campusMap(canvas,route) {
   const ctx=canvas.getContext('2d');
@@ -20,30 +22,37 @@ export function campusMap(canvas,route) {
   }
   fill(points,'#e3e7d7');
   for(const p of campus.greens)fill(p,'#bccda5');
-  for(const [kind,p] of campus.grounds)fill(p,kind==='parking'?'#ccd0ca':kind==='water'?'#81b3bd':'#afd0ae');
+  for(const [kind,p,holes] of campus.grounds)fill(p,kind==='parking'?'#ccd0ca':kind==='water'?'#81b3bd':'#afd0ae',holes);
   for(const [,p,surface] of campus.paths){
     ink.beginPath();trace(p);ink.lineWidth=3;ink.strokeStyle=surface==='asphalt'?'#a8acab':'#fffdf0';ink.stroke();
   }
   for(const [,,p,holes] of campus.buildings)fill(p,'#ae9986',holes);
+  const stadiumWalk = [[114,70],[70,70],[70,28.5],[41,28.5]].map(([u,v])=>stadiumPoint(u,v));
+  ink.beginPath();trace(stadiumWalk);ink.strokeStyle='#fff6dd';ink.lineWidth=4;ink.stroke();
   ink.beginPath();trace(route);ink.setLineDash([6,4]);ink.strokeStyle='#60874a';ink.lineWidth=2;ink.stroke();
   const fullScale=Math.min(canvas.width/atlas.width,canvas.height/atlas.height);
-  return (x,z,heading,gate,wide)=>{
+  return (x,z,heading,gate,wide,walkStop)=>{
     const scale=wide?fullScale:1.45;
     const centerX=wide?(minX+maxX)/2:x, centerZ=wide?(minZ+maxZ)/2:z;
     const mx=v=>(v-centerX)*scale+canvas.width/2,mz=v=>(v-centerZ)*scale+canvas.height/2;
     ctx.fillStyle='#d0d5ce';ctx.fillRect(0,0,canvas.width,canvas.height);
     ctx.drawImage(atlas,mx(minX),mz(minZ),atlas.width*scale,atlas.height*scale);
     ctx.font='600 14px system-ui';ctx.textAlign='center';ctx.lineJoin='round';
-    for(const [name,kind,a,b] of campus.destinations){
-      if(kind!=='college')continue;
+    for(const [name,kind,a,b] of destinations){
+      if(kind!=='college'&&name!=='Rice Village')continue;
       ctx.fillStyle='#254b68';ctx.beginPath();ctx.arc(mx(a),mz(b),wide?3:4,0,Math.PI*2);ctx.fill();
-      if(!wide){
+      if(!wide||name==='Rice Village'){
         const short=name.replace(' College','');
         ctx.strokeStyle='#f6f5e8';ctx.lineWidth=3;ctx.strokeText(short,mx(a),mz(b)-7);ctx.fillText(short,mx(a),mz(b)-7);
       }
     }
     if(gate){
       ctx.fillStyle='#7e9f36';ctx.beginPath();ctx.arc(mx(gate[0]),mz(gate[1]),7,0,Math.PI*2);ctx.fill();
+    }
+    if(walkStop){
+      const [a,b]=walkStop.position;
+      ctx.fillStyle='#22486a';ctx.strokeStyle='#fffdf2';ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(mx(a),mz(b),wide?6:9,0,Math.PI*2);ctx.fill();ctx.stroke();
     }
     ctx.save();ctx.translate(mx(x),mz(z));ctx.rotate(heading);
     ctx.fillStyle='#173858';ctx.strokeStyle='#fff';ctx.lineWidth=2.5;

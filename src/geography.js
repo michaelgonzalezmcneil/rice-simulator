@@ -1,4 +1,6 @@
 import campus from './campus.json';
+import { destinations } from './campus-places.js';
+import { stadiumBowlFootprint, stadiumBlocked, withinStadiumBowl } from './stadium-layout.js';
 
 export function inside(x,z,ring) {
   let hit=false;
@@ -29,17 +31,18 @@ export function polygonIndex(features) {
   );
 }
 
-const obstacle=polygonIndex(campus.buildings.filter(([name])=>name!=='Lovett Hall')
+const obstacle=polygonIndex(campus.buildings.filter(([name,,ring])=>name!=='Lovett Hall'&&!stadiumBowlFootprint(name,ring))
   .map(([,,ring,holes])=>[ring,holes]));
 
 export function blocked(x,z){
   if(!inside(x,z,campus.boundary))return true;
   if(x>-10.8&&x<9.3&&((z>-44.5&&z<-3.2)||(z>3.2&&z<42.5)))return true;
-  return Boolean(obstacle(x,z));
+  return stadiumBlocked(x,z)||Boolean(obstacle(x,z));
 }
 
 export function placeName(x,z){
-  const nearest=campus.destinations.reduce((a,b)=>
+  if(withinStadiumBowl(x,z))return 'Rice Stadium';
+  const nearest=destinations.reduce((a,b)=>
     Math.hypot(x-a[2],z-a[3])<=Math.hypot(x-b[2],z-b[3])?a:b);
   if(Math.hypot(x-nearest[2],z-nearest[3])<55)return nearest[0];
   if(Math.abs(z)<58&&x>-65&&x<24)return 'Sallyport';

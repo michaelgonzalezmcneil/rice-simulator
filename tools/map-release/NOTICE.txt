@@ -1,0 +1,5 @@
+Rice Open Campus Map is an unofficial Rice Simulator project.
+
+Contains data from the Rice Open Campus Map and © OpenStreetMap contributors,
+ODbL 1.0. Terrain and select canopy and landmark details use USGS 3DEP data.
+See ATTRIBUTION.txt, LICENCE.txt, and sources/sources.tsv for credits and terms.

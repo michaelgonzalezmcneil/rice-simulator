@@ -74,12 +74,21 @@ def pitched_roof(polygon, kind):
     return [vertices, indices]
 
 
-def convert(source):
+def relation_polygons(relation, ways):
+    rings = {}
+    for role in ("outer", "inner"):
+        lines = [LineString(ways[m.get("ref")][1]) for m in relation.findall("member")
+                 if (m.get("role") or "outer") == role and m.get("ref") in ways]
+        rings[role] = unary_union(list(polygonize(lines)))
+    return rings["outer"].difference(rings["inner"])
+
+
+def convert(source, extension=None):
     root = ET.parse(source).getroot()
     nodes = {n.get("id"): project(n.get("lon"), n.get("lat")) for n in root.findall("node")}
     ways = {w.get("id"): (tags(w), [nodes[n.get("ref")] for n in w.findall("nd")])
             for w in root.findall("way")}
-    boundary = next(Polygon(p) for t, p in ways.values()
+    boundary = extension if extension is not None else next(Polygon(p) for t, p in ways.values()
                     if t.get("name") == "Rice University" and t.get("amenity") == "university")
     data = dict(boundary=coordinates(boundary.exterior.coords[:-1]), buildings=[], paths=[],
                 greens=[], grounds=[], trees=[], treeRows=[], fixtures=[], roofs=[], destinations=[])
@@ -88,6 +97,8 @@ def convert(source):
 
     def add_building(attrs, polygon):
         if not boundary.covers(polygon.representative_point()):
+            return
+        if extension is not None and attrs.get("building") in ("carport", "shed", "garage") and polygon.area < 24:
             return
         name = attrs.get("name", "")
         shell = coordinates(polygon.exterior.coords[:-1])
@@ -103,33 +114,45 @@ def convert(source):
     used = set()
     for rel in root.findall("relation"):
         attrs = tags(rel)
-        if attrs.get("type") != "multipolygon" or "building" not in attrs:
+        is_building = "building" in attrs
+        is_water = extension is not None and attrs.get("natural") == "water"
+        if attrs.get("type") != "multipolygon" or not (is_building or is_water):
             continue
-        members = [m for m in rel.findall("member") if m.get("ref") in ways]
-        rings = {}
-        for role in ("outer", "inner"):
-            lines = [LineString(ways[m.get("ref")][1]) for m in members if (m.get("role") or "outer") == role]
-            rings[role] = unary_union(list(polygonize(lines)))
-        if not rings["outer"].is_empty:
-            for p in parts(rings["outer"].difference(rings["inner"])):
-                if p.geom_type == "Polygon":
-                    add_building(attrs, p)
-            used.update(m.get("ref") for m in members if m.get("role") == "outer")
+        polygons = relation_polygons(rel, ways)
+        if is_water:
+            polygons = polygons.intersection(boundary)
+        for polygon in parts(polygons):
+            if polygon.geom_type != "Polygon" or polygon.is_empty:
+                continue
+            if is_building:
+                add_building(attrs, polygon)
+            else:
+                data["grounds"].append(["water", coordinates(polygon.exterior.coords[:-1]),
+                                        [coordinates(h.coords[:-1]) for h in polygon.interiors]])
+        if not polygons.is_empty:
+            used.update(m.get("ref") for m in rel.findall("member") if m.get("role") != "inner")
 
     walks = []
+    road_types = PATH_TYPES if extension is None else PATH_TYPES | {"secondary", "tertiary"}
     for key, (attrs, points) in ways.items():
-        if len(points) < 2:
+        if len(points) < 2 or key in used:
             continue
         line = LineString(points)
         if not boundary.intersects(line):
             continue
         road = attrs.get("highway")
-        if road in PATH_TYPES and attrs.get("area") != "yes":
+        if road in road_types and attrs.get("area") != "yes" and (extension is None or attrs.get("covered") != "yes"):
             for segment in parts(line.intersection(boundary)):
                 if segment.geom_type == "LineString" and segment.length > 1:
                     data["paths"].append([road, coordinates(segment.coords), attrs.get("surface", "")])
                     if road in ("footway", "path", "pedestrian"):
                         walks.append(segment)
+            if extension is not None and attrs.get("sidewalk:both") == "yes":
+                for offset in (-6.5, 6.5):
+                    sidewalk = line.offset_curve(offset).intersection(boundary)
+                    for segment in parts(sidewalk):
+                        if segment.geom_type == "LineString" and segment.length > 1:
+                            data["paths"].append(["footway", coordinates(segment.coords), "concrete"])
         elif attrs.get("natural") == "tree_row":
             for segment in parts(line.intersection(boundary)):
                 if segment.geom_type == "LineString" and segment.length > 1:
@@ -138,7 +161,7 @@ def convert(source):
             p = Polygon(points).buffer(0)
             if p.geom_type != "Polygon" or not boundary.covers(p.representative_point()):
                 continue
-            if "building" in attrs and key not in used and attrs["building"] != "roof":
+            if "building" in attrs and attrs["building"] != "roof":
                 add_building(attrs, p)
             elif attrs.get("natural") == "water" or attrs.get("leisure") == "swimming_pool" or attrs.get("amenity") == "fountain":
                 data["grounds"].append(["water", coordinates(p.exterior.coords[:-1])])
@@ -159,6 +182,9 @@ def convert(source):
             data["fixtures"].append([attrs["amenity"], *xy])
         if attrs.get("natural") == "tree":
             data["trees"].append(xy)
+
+    if extension is not None:
+        return data
 
     solids = unary_union(footprints)
     # Arrivals must lie on a mapped exterior walk with clearance for player and camera.
@@ -184,9 +210,92 @@ def convert(source):
     return data
 
 
+def add_rice_village(campus, source):
+    """Append the Rice Village retail core and the streets leading to campus."""
+    study_area = Polygon([project(lon, lat) for lon, lat in [
+        (-95.4194, 29.71445), (-95.4194, 29.71805),
+        (-95.4098, 29.71805), (-95.4082, 29.7150), (-95.4082, 29.71445),
+    ]])
+    campus_area = Polygon(campus["boundary"])
+    boundary = campus_area.union(study_area)
+    if boundary.geom_type != "Polygon" or boundary.interiors:
+        raise ValueError("Rice Village extension must connect to the campus boundary")
+    village = convert(source, extension=study_area.difference(campus_area))
+    for path in village["paths"]:
+        path.append("village")
+    index_offset = len(campus["buildings"])
+    retail_core = Polygon([project(lon, lat) for lon, lat in [
+        (-95.4186, 29.71493), (-95.4186, 29.71752),
+        (-95.41445, 29.71752), (-95.41445, 29.71493),
+    ]])
+    for building in village["buildings"]:
+        if retail_core.covers(Polygon(building[2]).representative_point()):
+            building.append("village")
+    village["roofs"] = [[index + index_offset, *shape] for index, *shape in village["roofs"]]
+    for key in ("buildings", "paths", "greens", "grounds", "trees", "treeRows", "fixtures", "roofs"):
+        campus[key].extend(village[key])
+    campus["boundary"] = coordinates(boundary.exterior.coords[:-1])
+
+    sidewalks = [LineString(points) for kind, points, *_ in village["paths"] if kind == "footway"]
+    buildings = unary_union([Polygon(outline, holes) for _, _, outline, holes, *_ in village["buildings"]])
+    # Arrive on the sidewalk near Amherst and Kelvin in the retail core.
+    corner = Point(project(-95.41646, 29.71599))
+    candidates = [walk.interpolate(i) for walk in sidewalks for i in range(0, math.ceil(walk.length), 2)]
+    arrival = min((point for point in candidates if buildings.distance(point) > 3), key=corner.distance)
+    district = project(-95.4171, 29.71608)
+    heading = math.atan2(district[1] - arrival.y, district[0] - arrival.x)
+    campus["destinations"].append(["Rice Village", "landmark", *coordinates([arrival.coords[0]])[0], round(heading, 4)])
+    return campus
+
+
+def add_hermann_park(campus, source):
+    """Append the mapped park and a connection across Main Street."""
+    if any(name == "Hermann Park" for name, *_ in campus["destinations"]):
+        raise ValueError("Use a base campus JSON that does not already include Hermann Park")
+    root = ET.parse(source).getroot()
+    nodes = {n.get("id"): project(n.get("lon"), n.get("lat")) for n in root.findall("node")}
+    ways = {w.get("id"): (tags(w), [nodes[n.get("ref")] for n in w.findall("nd")])
+            for w in root.findall("way")}
+    relation = next(r for r in root.findall("relation") if tags(r).get("name") == "Hermann Park"
+                    and tags(r).get("leisure") == "park")
+    park = relation_polygons(relation, ways)
+    # Include the gardens and other mapped grounds inside the park's outer perimeter.
+    park = Polygon(park.exterior)
+    campus_area = Polygon(campus["boundary"])
+    campus_edge, park_edge = nearest_points(campus_area, park)
+    crossing = LineString([campus_edge, park_edge]).buffer(22)
+    study_area = park.union(crossing)
+    boundary = campus_area.union(study_area)
+    if boundary.geom_type != "Polygon" or boundary.interiors:
+        raise ValueError("Hermann Park extension must connect to the campus boundary")
+    district = convert(source, extension=study_area.difference(campus_area))
+    if not any(kind == "water" and holes for kind, _, *holes in district["grounds"]):
+        raise ValueError("Expected a mapped lake with islands in Hermann Park")
+    offset = len(campus["buildings"])
+    district["roofs"] = [[index + offset, *shape] for index, *shape in district["roofs"]]
+    for key in ("buildings", "paths", "greens", "grounds", "trees", "treeRows", "fixtures", "roofs"):
+        campus[key].extend(district[key])
+    campus["boundary"] = coordinates(boundary.exterior.coords[:-1])
+    target = Point(project(-95.3908, 29.7165))
+    walks = [LineString(points) for kind, points, *_ in district["paths"]
+             if kind in ("footway", "pedestrian", "path")]
+    arrival = min((nearest_points(target, walk)[1] for walk in walks), key=target.distance)
+    angle = math.atan2(target.y - arrival.y, target.x - arrival.x)
+    campus["destinations"].append(["Hermann Park", "landmark", *coordinates([arrival.coords[0]])[0], round(angle, 4)])
+    return campus
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--rice-village", type=Path, help="OpenStreetMap XML extract covering Rice Village")
+    parser.add_argument("--hermann-park", type=Path, help="OpenStreetMap XML extract covering Hermann Park")
+    parser.add_argument("--base-json", action="store_true", help="Extend an existing converted campus JSON")
     args = parser.parse_args()
-    args.output.write_text(json.dumps(convert(args.source), separators=(",", ":"), allow_nan=False) + "\n")
+    campus = json.loads(args.source.read_text()) if args.base_json else convert(args.source)
+    if args.rice_village:
+        campus = add_rice_village(campus, args.rice_village)
+    if args.hermann_park:
+        campus = add_hermann_park(campus, args.hermann_park)
+    args.output.write_text(json.dumps(campus, separators=(",", ":"), allow_nan=False) + "\n")

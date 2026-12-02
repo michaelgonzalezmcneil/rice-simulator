@@ -1,0 +1,696 @@
+{
+  "sources": {
+    "osm": {
+      "title": "OpenStreetMap campus extract",
+      "creator": "OpenStreetMap contributors",
+      "date": "2026-12-02",
+      "url": "https://www.openstreetmap.org/copyright",
+      "rights": "ODbL 1.0",
+      "category": "Map data",
+      "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/"
+    },
+    "dem": {
+      "title": "Houston B24 elevation model",
+      "creator": "USGS 3DEP",
+      "date": "2024",
+      "url": "https://www.fisheries.noaa.gov/inport/item/79717",
+      "rights": "U.S. government data",
+      "category": "Measured elevation"
+    },
+    "lidar": {
+      "title": "Texas Coastal point cloud",
+      "creator": "USGS 3DEP",
+      "date": "2018",
+      "url": "https://usgs-lidar-public.s3.amazonaws.com/TX_Coastal_B1_2018/ept.json",
+      "rights": "U.S. government data",
+      "category": "Measured geometry"
+    },
+    "lovett-facade": {
+      "title": "Lovett Hall architectural photographs",
+      "creator": "Mary Ann Sullivan, Bluffton University",
+      "date": "2003 copyright date",
+      "url": "https://homepages.bluffton.edu/~sullivanm/texas/houston/riceadmin/goodhue.html",
+      "rights": "Author copyright. Linked as a reference.",
+      "category": "Visual reference"
+    },
+    "sallyport-photo": {
+      "title": "Rice University – Sally Port",
+      "creator": "Daderot",
+      "date": "2008-03-11",
+      "url": "https://commons.wikimedia.org/wiki/File:Rice_University_-_Sally_Port.JPG",
+      "rights": "Public domain. Resized for the field guide.",
+      "category": "Displayed photograph"
+    },
+    "lovett-photo": {
+      "title": "Lovett Hall",
+      "creator": "AniRaptor2001",
+      "date": "Uploaded 2006-09-20",
+      "url": "https://commons.wikimedia.org/wiki/File:Lovett_Hall.jpg",
+      "rights": "CC BY-SA 3.0. Image distributed unaltered.",
+      "category": "Displayed photograph",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    "quad": {
+      "title": "Academic Quad redesign gallery",
+      "creator": "Rice University",
+      "date": "2024 redesign",
+      "url": "https://www.rice.edu/quad",
+      "rights": "Linked as a reference. Gallery images remain with their rights holders.",
+      "category": "Visual reference"
+    },
+    "landscape": {
+      "title": "The Academic Quad at Rice University",
+      "creator": "Nelson Byrd Woltz Landscape Architects",
+      "date": "Completed 2024",
+      "url": "https://nbwla.com/work/the-academic-quad-at-rice-university",
+      "rights": "Linked as a reference. Project photographs remain with their rights holders.",
+      "category": "Visual reference"
+    },
+    "planting": {
+      "title": "Native plants and trees add character to the Quad",
+      "creator": "Rice News, photographs by Jeff Fitlow",
+      "date": "2024-09-18",
+      "url": "https://news.rice.edu/news/2024/native-plants-and-trees-add-character-color-rice-quad",
+      "rights": "Rice News article and photographs linked as references.",
+      "category": "Visual reference"
+    },
+    "quad-reopening": {
+      "title": "Rice unveils redesigned Academic Quad",
+      "creator": "Rice News",
+      "date": "2024-09-12",
+      "url": "https://news.rice.edu/news/2024/rice-unveils-redesigned-academic-quad-1",
+      "rights": "Rice News article linked as a reference.",
+      "category": "Visual reference"
+    },
+    "fondren": {
+      "title": "Getting to Fondren Library",
+      "creator": "Rice University, Fondren Library",
+      "date": "Undated",
+      "url": "https://www.library.rice.edu/content/getting-fondren-library",
+      "rights": "Library visitor information linked as a reference.",
+      "category": "Visual reference"
+    },
+    "fondren-facade": {
+      "title": "Fondren Library, Rice University",
+      "creator": "Leonard Lane",
+      "date": "2012-11-10",
+      "url": "https://commons.wikimedia.org/wiki/File:Fondren_Library,_Rice_University.JPG",
+      "rights": "CC BY 4.0. Resized for the field guide.",
+      "category": "Displayed photograph",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    "colleges": {
+      "title": "Residential college directory",
+      "creator": "Rice University, Student Life",
+      "date": "Current campus directory",
+      "url": "https://studentlife.rice.edu/dou/departments/residential-colleges",
+      "rights": "Directory linked as a reference.",
+      "category": "Visual reference"
+    },
+    "facilities-history": {
+      "title": "Construction at Rice: The First 100 Years",
+      "creator": "Rice University, Facilities",
+      "date": "Undated retrospective",
+      "url": "https://facilities.rice.edu/construction/the-first-100-years",
+      "rights": "Facilities article linked as a reference.",
+      "category": "Visual reference"
+    },
+    "north-colleges": {
+      "title": "Martel, Jones and Brown College architecture",
+      "creator": "PGAL",
+      "date": "Undated project gallery",
+      "url": "https://www.pgal.com/portfolio/rice-university-martel-jones-brown-colleges/",
+      "rights": "Project information and photography linked as references.",
+      "category": "Visual reference"
+    },
+    "martel": {
+      "title": "Martel, Brown and Jones Colleges",
+      "creator": "Michael Graves Architecture",
+      "date": "Undated project gallery",
+      "url": "https://michaelgraves.com/project/rice-university-martel-brown-jones-colleges/",
+      "rights": "Project gallery linked as a reference.",
+      "category": "Visual reference"
+    },
+    "hopkins": {
+      "title": "McMurtry and Duncan Residential Colleges",
+      "creator": "Hanbury and Hopkins Architects",
+      "date": "Undated project gallery",
+      "url": "https://www.hanbury.design/projects/mcmurtry-and-duncan-residential-colleges",
+      "rights": "Project information and photography linked as references.",
+      "category": "Visual reference"
+    },
+    "mcmurtry": {
+      "title": "McMurtry College housing and spaces",
+      "creator": "McMurtry College",
+      "date": "2026",
+      "url": "https://mcmurtry.rice.edu/oweek/2026/housing",
+      "rights": "Exterior placement and college information reviewed. Linked as a reference.",
+      "category": "Visual reference"
+    },
+    "hanszen": {
+      "title": "New Hanszen College wing",
+      "creator": "Rice University, Facilities",
+      "date": "2022 project",
+      "url": "https://facilities.rice.edu/new-hanszen-college-wing",
+      "rights": "Project notes and renderings linked as references.",
+      "category": "Visual reference"
+    },
+    "lovett-college": {
+      "title": "Lovett College moves into its new home",
+      "creator": "Rice News, photographs by Jared Jones",
+      "date": "2026-08-19",
+      "url": "https://news.rice.edu/news/2026/lovett-college-carries-its-community-new-home",
+      "rights": "Rice News photography linked as a reference.",
+      "category": "Visual reference"
+    },
+    "chao": {
+      "title": "Chao College opens its doors",
+      "creator": "Rice News",
+      "date": "2026 opening",
+      "url": "https://news.rice.edu/news/2026/welcome-chaosens-chao-college-opens-its-doors-rices-12th-residential-college",
+      "rights": "Rice News article linked as a reference.",
+      "category": "Visual reference"
+    },
+    "south-colleges": {
+      "title": "Rice University Residential Colleges",
+      "creator": "Henning Larsen",
+      "date": "2026 project",
+      "url": "https://henninglarsen.com/projects/rice-university-residential-colleges",
+      "rights": "Project gallery linked as a reference.",
+      "category": "Visual reference"
+    },
+    "sid": {
+      "title": "Sid Richardson Residential College",
+      "creator": "Barkow Leibinger",
+      "date": "2021 completion",
+      "url": "https://barkowleibinger.com/en/architecture/sid-richardson-residential-college",
+      "rights": "Project photography linked as a reference.",
+      "category": "Visual reference"
+    },
+    "wiess": {
+      "title": "Wiess College residence and dining hall",
+      "creator": "Machado Silvetti",
+      "date": "Undated project gallery",
+      "url": "https://www.machado-silvetti.com/wiess-college-residence-and-dining-hall",
+      "rights": "Project photography linked as a reference.",
+      "category": "Visual reference"
+    },
+    "stadium-facility": {
+      "title": "First Community Stadium facility profile",
+      "creator": "Rice University Athletics",
+      "date": "2026 facility profile",
+      "url": "https://riceowls.com/facilities/rice-stadium/3",
+      "rights": "Linked as a reference. Rice athletics photography and marks remain with their rights holders.",
+      "category": "Visual reference"
+    },
+    "stadium-gameday": {
+      "title": "Game Day at Rice Stadium in 2026",
+      "creator": "Rice University Athletics",
+      "date": "2026-09-04",
+      "url": "https://riceowls.com/news/2026/9/4/football-game-day-at-rice-stadium-what-to-look-for-in-2026",
+      "rights": "Aerial photograph linked as a reference.",
+      "category": "Visual reference"
+    },
+    "stadium-seating": {
+      "title": "Rice Stadium seating map",
+      "creator": "Rice University Athletics",
+      "date": "2026 ticket information",
+      "url": "https://riceowls.com/sports/2020/1/17/tickets-football",
+      "rights": "Seating map linked as a reference.",
+      "category": "Visual reference"
+    },
+    "stadium-gateway": {
+      "title": "Rice Village Gateway and stadium renovation",
+      "creator": "Rice News",
+      "date": "2025-11-06",
+      "url": "https://news.rice.edu/news/2025/rice-university-gateway-project-connect-campus-rice-village-modernize-rice-stadium",
+      "rights": "Renderings linked as references for project scope.",
+      "category": "Project history"
+    }
+  },
+  "baseReferences": [
+    {
+      "source": "osm",
+      "viewpoint": "Rice campus boundary and mapped exterior approaches",
+      "use": "Building outlines, paths, grounds and selected trees"
+    },
+    {
+      "source": "dem",
+      "viewpoint": "Campus and approach grades",
+      "use": "Terrain height sampled on a 4 m grid"
+    },
+    {
+      "source": "lidar",
+      "viewpoint": "Roof and tree canopy returns around the Academic Quad",
+      "use": "Selected roof heights and approximate canopy locations"
+    },
+    {
+      "source": "colleges",
+      "viewpoint": "Rice’s residential college directory",
+      "use": "College names and campus coverage"
+    }
+  ],
+  "quad": [
+    {
+      "id": "lovett-approach",
+      "title": "Lovett Hall approach",
+      "position": [
+        -50,
+        0
+      ],
+      "target": [
+        0,
+        0
+      ],
+      "aimHeight": 8.6,
+      "fov": 56,
+      "note": "Look for the double-height openings on the Founders’ Court side and the horizontal bands in the brick and stone.",
+      "references": [
+        {
+          "source": "lovett-facade",
+          "viewpoint": "East façade from Founders’ Court",
+          "use": "Double-height window bays, striped stone base and central tower"
+        },
+        {
+          "source": "lidar",
+          "viewpoint": "Roof above Lovett Hall",
+          "use": "Wing and tower height estimates"
+        }
+      ]
+    },
+    {
+      "id": "sallyport",
+      "title": "Inside the Sallyport",
+      "position": [
+        5.6,
+        -0.65
+      ],
+      "target": [
+        -8,
+        0
+      ],
+      "aimHeight": 3.7,
+      "fov": 68,
+      "note": "The deep arch frames the view through Lovett Hall. Look up for the recessed stone ribs and layered arch rings.",
+      "references": [
+        {
+          "source": "sallyport-photo",
+          "viewpoint": "Quad-side mouth of the passage, looking toward Founders’ Court",
+          "use": "Stone rings, spring line and masonry bands"
+        },
+        {
+          "source": "lovett-facade",
+          "viewpoint": "Detail views of the arch",
+          "use": "Material contrast and depth"
+        }
+      ],
+      "photo": {
+        "source": "sallyport-photo",
+        "file": "sallyport.jpg",
+        "alt": "Stone courses and rounded arch at the Quad-side Sallyport entrance",
+        "caption": "The Quad-side entrance in 2008."
+      }
+    },
+    {
+      "id": "academic-quad",
+      "title": "Center of the Academic Quad",
+      "position": [
+        122,
+        -1
+      ],
+      "target": [
+        0,
+        0
+      ],
+      "aimHeight": 5.8,
+      "fov": 54,
+      "note": "Follow the pale central walk back toward Lovett Hall. The redesign added curved paths and planted edges around the open lawn.",
+      "references": [
+        {
+          "source": "quad",
+          "viewpoint": "Aerial and ground views from the redesigned Quad",
+          "use": "Ceremonial axis, curved plaza, planted edges and open lawns"
+        },
+        {
+          "source": "landscape",
+          "viewpoint": "Quad plan and plaza views",
+          "use": "Paving and low seating"
+        },
+        {
+          "source": "planting",
+          "viewpoint": "Ground views of the new beds",
+          "use": "Plant height and young tree form"
+        },
+        {
+          "source": "lovett-photo",
+          "viewpoint": "Quad-side view before the 2024 redesign",
+          "use": "Historic view of the Lovett Hall façade, separate from the current landscape"
+        }
+      ],
+      "photo": {
+        "source": "lovett-photo",
+        "file": "lovett-hall.jpg",
+        "alt": "Lovett Hall from the center of the Academic Quad before the landscape redesign",
+        "caption": "An archival view of Lovett Hall from the Quad, before the 2024 redesign."
+      }
+    },
+    {
+      "id": "fondren",
+      "title": "Fondren Library approach",
+      "position": [
+        166,
+        -8
+      ],
+      "target": [
+        205,
+        -15
+      ],
+      "aimHeight": 4.7,
+      "fov": 60,
+      "note": "Two pergolas mark the gathering space in front of Fondren. The library’s low arcade leads to its Quad entrance.",
+      "references": [
+        {
+          "source": "quad-reopening",
+          "viewpoint": "Community zone on the east side of Fondren",
+          "use": "Two pergolas and a grove of loblolly pines"
+        },
+        {
+          "source": "quad",
+          "viewpoint": "Ground-level pergola photograph in the Quad gallery",
+          "use": "Open steel frames and seating"
+        },
+        {
+          "source": "fondren",
+          "viewpoint": "Quad entrance",
+          "use": "Which side of the library the walk approaches"
+        },
+        {
+          "source": "fondren-facade",
+          "viewpoint": "Library façade from the Quad",
+          "use": "Arcade and raised entrance bay"
+        }
+      ],
+      "photo": {
+        "source": "fondren-facade",
+        "file": "fondren.jpg",
+        "alt": "Fondren Library’s east elevation, with a long stone arcade and a tall central window bay",
+        "caption": "Fondren’s Quad elevation in 2012, before the pergolas were installed."
+      }
+    }
+  ],
+  "colleges": [
+    {
+      "name": "Baker College",
+      "building": "Baker Old",
+      "position": [
+        180.44,
+        155.44
+      ],
+      "target": [
+        174,
+        132
+      ],
+      "note": "The old wing was East Hall. Look for its projecting bay windows above the brick façade.",
+      "references": [
+        {
+          "source": "facilities-history",
+          "viewpoint": "Old wing, facing the Baker court",
+          "use": "Projecting bay windows of the former East Hall"
+        }
+      ]
+    },
+    {
+      "name": "Brown College",
+      "building": "Brown College",
+      "position": [
+        -269.55,
+        -142.63
+      ],
+      "target": [
+        -257,
+        -157
+      ],
+      "note": "The Commons approach pairs pale columns with blue glazed brick.",
+      "references": [
+        {
+          "source": "north-colleges",
+          "viewpoint": "Brown Commons entrance from the court",
+          "use": "Light colonnade and blue glazed brick accents"
+        }
+      ]
+    },
+    {
+      "name": "Chao College",
+      "building": "Chao College",
+      "position": [
+        367.62,
+        383.24
+      ],
+      "target": [
+        371,
+        352
+      ],
+      "note": "Chao’s tower rises beside the shared South Main Servery. Brick relief and groups of punched windows define the new façade.",
+      "references": [
+        {
+          "source": "chao",
+          "viewpoint": "New Chao College from the South Colleges approach",
+          "use": "New campus location and brick façade"
+        },
+        {
+          "source": "south-colleges",
+          "viewpoint": "Campus and courtyard elevations",
+          "use": "Brick relief and punched window patterns"
+        }
+      ]
+    },
+    {
+      "name": "Duncan College",
+      "building": "Duncan College",
+      "position": [
+        -91.51,
+        -305.38
+      ],
+      "target": [
+        -88,
+        -270
+      ],
+      "note": "Look across the court for the rectangular glass commons and its narrow reflecting pool.",
+      "references": [
+        {
+          "source": "hopkins",
+          "viewpoint": "Rectangular dining pavilion from its courtyard",
+          "use": "Glass and timber bays beside a narrow pool"
+        }
+      ]
+    },
+    {
+      "name": "Hanszen College",
+      "building": "Hanszen New Wing",
+      "position": [
+        386,
+        202
+      ],
+      "target": [
+        391,
+        225
+      ],
+      "note": "The new L-shaped wing rises at its elbow. The taller corner helps distinguish it from the original wing across the Quad.",
+      "references": [
+        {
+          "source": "hanszen",
+          "viewpoint": "Modeled viewpoint in Hanszen Quadrangle, facing the new wing",
+          "use": "Lower wings, five-story knuckle and mass-timber project"
+        }
+      ]
+    },
+    {
+      "name": "Jones College",
+      "building": "Jones College",
+      "position": [
+        -193.66,
+        -215.75
+      ],
+      "target": [
+        -204.8,
+        -241.7
+      ],
+      "note": "A vertical stair tower marks the connection between the older Jones wings and their commons.",
+      "references": [
+        {
+          "source": "north-colleges",
+          "viewpoint": "Central addition viewed from the Jones courtyard",
+          "use": "Stair-tower emphasis and a connected commons"
+        }
+      ]
+    },
+    {
+      "name": "Lovett College",
+      "building": "Lovett College",
+      "position": [
+        309.5,
+        306.58
+      ],
+      "target": [
+        300,
+        332
+      ],
+      "note": "This is Lovett’s 2026 home, the Brick. Look for the tall masonry façade beside the low shared servery.",
+      "references": [
+        {
+          "source": "lovett-college",
+          "viewpoint": "Front of new Lovett from the student path",
+          "use": "New building location and masonry façade"
+        },
+        {
+          "source": "south-colleges",
+          "viewpoint": "Lovett elevation facing the campus",
+          "use": "Recessed openings beside the shared servery"
+        }
+      ]
+    },
+    {
+      "name": "Martel College",
+      "building": "Martel College",
+      "position": [
+        -176,
+        -303
+      ],
+      "target": [
+        -208,
+        -287
+      ],
+      "note": "Rounded brick forms and layered bands mark the edge of Martel’s courtyard.",
+      "references": [
+        {
+          "source": "martel",
+          "viewpoint": "Martel lawn and covered passageways",
+          "use": "Rounded connectors, bands and the courtyard-facing approach"
+        },
+        {
+          "source": "north-colleges",
+          "viewpoint": "Martel courtyard approach",
+          "use": "Connections between buildings and open space"
+        }
+      ]
+    },
+    {
+      "name": "McMurtry College",
+      "building": "McMurtry Commons",
+      "position": [
+        -78.25,
+        -216.33
+      ],
+      "target": [
+        -84,
+        -195
+      ],
+      "note": "The round, window-lined commons is known as the Yurt. Look for the raised roof lantern above the glass.",
+      "references": [
+        {
+          "source": "mcmurtry",
+          "viewpoint": "Commons beside the opening of McMurtry’s courtyard",
+          "use": "Approximate placement and circular plan"
+        },
+        {
+          "source": "hopkins",
+          "viewpoint": "McMurtry Commons across the lawn",
+          "use": "Low round roof, glass perimeter and roof lantern"
+        }
+      ]
+    },
+    {
+      "name": "Sid Richardson College",
+      "building": "Sid Richardson College",
+      "position": [
+        250.65,
+        350.24
+      ],
+      "target": [
+        244,
+        316
+      ],
+      "note": "Look for the taller residential block and the fins along the lower glazed commons.",
+      "references": [
+        {
+          "source": "sid",
+          "viewpoint": "Lower commons and tower from the college approach",
+          "use": "Stepped massing and repeated shading fins"
+        }
+      ]
+    },
+    {
+      "name": "Wiess College",
+      "building": "Wiess College",
+      "position": [
+        458.99,
+        272.93
+      ],
+      "target": [
+        460,
+        302
+      ],
+      "note": "The residence wraps an open courtyard. The long, shaded edge makes the court easy to recognize.",
+      "references": [
+        {
+          "source": "wiess",
+          "viewpoint": "Residence and dining hall from the courtyard",
+          "use": "Court-facing glazing and shaded edges"
+        }
+      ]
+    },
+    {
+      "name": "Will Rice College",
+      "building": "Will Rice College Old Dorm",
+      "position": [
+        240.54,
+        166.9
+      ],
+      "target": [
+        249,
+        183
+      ],
+      "note": "The former South Hall uses brick-and-stone piers and colored tile details. Look for the patterned cornice above the windows.",
+      "references": [
+        {
+          "source": "facilities-history",
+          "viewpoint": "Old Dorm, formerly South Hall",
+          "use": "Layered brick-and-stone columns and tile frieze"
+        }
+      ]
+    }
+  ],
+  "sourceReviewDate": "2026-12-02",
+  "landmarks": [
+    {
+      "name": "Rice Stadium",
+      "position": [
+        1233,
+        -199
+      ],
+      "note": "Walk under the Gate 1 sign and follow the concourse toward the bowl. Turn toward the field sign to reach the lower ramp. This visit uses the stadium’s pre-Gateway layout.",
+      "references": [
+        {
+          "source": "stadium-facility",
+          "viewpoint": "Rice football stadium and south end zone",
+          "use": "Playing surface, seating decks, press box and scoreboard"
+        },
+        {
+          "source": "stadium-gameday",
+          "viewpoint": "Pre-renovation aerial view",
+          "use": "Bowl silhouettes and the open end zones"
+        },
+        {
+          "source": "stadium-seating",
+          "viewpoint": "Seating layout around the field",
+          "use": "Seating orientation and concourse organization"
+        },
+        {
+          "source": "stadium-gateway",
+          "viewpoint": "Published renovation plans",
+          "use": "Distinguish the modeled pre-Gateway stadium from announced upgrades"
+        }
+      ]
+    }
+  ]
+}

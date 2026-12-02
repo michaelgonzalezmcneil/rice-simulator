@@ -1,0 +1,36 @@
+{
+  "file": "rice-campus-naip-2024.tif",
+  "license": "Public domain (USDA NAIP)",
+  "acquired": "2024-10-20T16:00:00.000000Z",
+  "scene_id": "tx_m_2909521_ne_15_060_20241020",
+  "source_asset": "https://naipeuwest.blob.core.windows.net/naip/v002/tx/2024/tx_060cm_2024/29095/m_2909521_ne_15_060_20241020.tif",
+  "source_catalog": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/tx_m_2909521_ne_15_060_20241020",
+  "archive": "https://doi.org/10.5066/F7QN651G",
+  "requested_bounds_wgs84": [
+    -95.411,
+    29.708,
+    -95.391,
+    29.725
+  ],
+  "crs": "EPSG:32615",
+  "bounds_utm_m": [
+    266751.6,
+    3288822.6,
+    268726.19999999995,
+    3290748.0
+  ],
+  "pixel_size_m": [
+    0.6,
+    0.6
+  ],
+  "width": 3291,
+  "height": 3209,
+  "bands": [
+    "Red",
+    "Green",
+    "Blue",
+    "Near infrared"
+  ],
+  "resampling": "nearest",
+  "sha256": "73f32242001f152c6143e43d284b690f63c1548e8774f5607fef427a2cf10425"
+}

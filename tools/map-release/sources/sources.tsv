@@ -1,0 +1,14 @@
+layer	source	use	license or rights
+building footprints, paths, ground classes and mapped plants	OpenStreetMap, 2026-12-02 extract; SHA-256 78a8935d58ce980cdc88a716a52eb59b18de8d0c95926cdd281a8b981359d168	geometry and tags; widths and some building heights estimated	ODbL 1.0
+terrain	USGS 3DEP Houston B24 1 m DEM, tiles x26y329, x26y330, and x27y329 (park extension)	sampled into the simulator's 4 m grid	U.S. Government data
+landmark heights, roof tiers and approximate canopy crowns	USGS Texas Coastal 2018 LiDAR	fitted parameters for the Quad	U.S. Government data
+facades, roof forms and vegetation meshes	Rice Simulator	authored geometry and procedural detail; the source repo credits campus maps and photographs as visual references	DbCL 1.0 for rights the project can grant
+college destinations and exterior features	Rice Simulator, Rice Student Life, Rice University Facilities, and architecture project references	Outdoor arrival points and authored exterior details; see field-guide.tsv for landmark sources	Database and contents terms apply
+Academic Quad paving and public-space models	Rice University Academic Quad redevelopment gallery and Nelson Byrd Woltz	Authored approximations of ceremonial path, curved plaza, seating, and pergolas	Dataset terms apply to authored geometry; linked reference photography remains under source rights
+Reference photographs	Wikimedia Commons contributors; see field-guide.tsv	Selected open-license and public-domain photographs display in the simulator.	Photographs are credited under the individual source terms
+Rice Village buildings, streets, and sidewalks	OpenStreetMap XML, SHA-256 d63041ea7225a6bd95297275e5ea212902bd35ce026618815c49f8bb2f365340	Footprints, roads, and mapped paths. Offset sidewalks where tagged; retail facades are stylized	ODbL 1.0
+Hermann Park grounds, water, paths and buildings	OpenStreetMap XML, SHA-256 4f420b3c3a92920d2319841bcebfc60ad0b295b920e5ea561a4bd453e52fa847	Mapped park perimeter, grounds, paths, building footprints, and water outlines with islands	ODbL 1.0
+Campus map	Rice University, https://www.rice.edu/campus-maps	Public reference for reconciling building names and checking recent campus changes	Linked reference
+Building outlines and IDs, sidewalks, plazas, entrances and planting beds	Rice Facilities or Fondren Library	Pending dated GIS export for comparing releases	Redistribution terms pending
+Original ground-level photos	Rice Simulator project	Pending original photography to verify exterior and landscape details	Record reuse terms per image
+campus aerial imagery	USDA NAIP, 2024-10-20; scene tx_m_2909521_ne_15_060_20241020	Georeferenced reference crop for land cover, canopy and footprint comparison	Public domain

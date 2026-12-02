@@ -1,0 +1,8 @@
+Rice Open Campus Map
+
+The database is made available under the Open Database License 1.0 (ODbL).
+To the extent the project holds rights in individual contents, those rights
+are licensed under the Database Contents License 1.0 (DbCL).
+
+The full texts are in ODbL-1.0.txt and DbCL-1.0.txt. See ATTRIBUTION.txt and
+sources/sources.tsv for credits and source terms.

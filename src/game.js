@@ -1,5 +1,6 @@
 import * as T from 'three';
-import campus from './campus.json';
+import { destinations } from './campus-places.js';
+import { installFieldGuide } from './field-guide.js';
 import { characterEditor } from './character.js';
 import { campusSky, solarElevation } from './atmosphere.js';
 import { avatar } from './avatar.js';
@@ -7,6 +8,8 @@ import { scooter, box, createWorld, route, spawn } from './world.js';
 import { blocked, placeName } from './geography.js';
 import { campusMap } from './campus-map.js';
 import { elevation } from './terrain.js';
+import { loadReleasedQuad } from './released-quad.js';
+import { stadiumHeight } from './stadium-layout.js';
 
 const $ = (id) => document.getElementById(id);
 let renderer;
@@ -21,7 +24,7 @@ function startupError(message, error) {
   $('character').hidden=true;
   $('error').textContent = message;
   $('error').hidden = false;
-  $('start-race').disabled = true;
+  for (const id of ['start-race', 'walk-open', 'source-open']) $(id).disabled = true;
   $('hud').hidden = true;
   $('touch').hidden = true;
 }
@@ -36,9 +39,9 @@ requestAnimationFrame(() => {
       return;
     }
     loading.dataset.stage = 'scene';
-    requestAnimationFrame(() => {
+    requestAnimationFrame(async () => {
       try {
-        run();
+        run(await loadReleasedQuad());
         app.inert = false;
         loading.dataset.stage = 'ready';
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) loading.remove();
@@ -50,7 +53,7 @@ requestAnimationFrame(() => {
   });
 });
 
-function run() {
+function run(quad) {
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(57,1,.12,480);
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
@@ -59,7 +62,9 @@ function run() {
   renderer.domElement.setAttribute('aria-label','3D campus. Use W A S D or arrow keys to move.');
   const {sky,update:updateSky}=campusSky(scene,renderer);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const {updateLamps,groundHeight}=createWorld(scene);
+  const {updateLamps, groundHeight: pathHeight} = createWorld(scene, undefined, true);
+  const groundHeight = (x,z) => stadiumHeight(x,z) ?? pathHeight(x,z);
+  scene.add(quad);
 
   const player=avatar(), vehicle=scooter(), parked=new T.Vector2(spawn[0]+7,2.2);
   scene.add(player.group,vehicle);
@@ -94,6 +99,17 @@ function run() {
     group.visible=false;scene.add(group);return group;
   });
 
+  const marker = new T.Group();
+  const markerMaterial = new T.MeshBasicMaterial({ color: 0xddf2a7 });
+  const circle = new T.Mesh(new T.RingGeometry(.9, 1.12, 32), markerMaterial);
+  circle.rotation.x = -Math.PI / 2;
+  const pin = new T.Mesh(new T.OctahedronGeometry(.34), markerMaterial);
+  pin.scale.y = 1.35;
+  pin.position.y = 1.06;
+  marker.add(circle, pin);
+  marker.visible = false;
+  scene.add(marker);
+
   const keys=new Set(), pos=new T.Vector2(...spawn);
   const paintMap=campusMap($('map'),route);
   let wide=false;
@@ -117,6 +133,7 @@ function run() {
     $('race-hud').hidden=true;$('start-race').firstChild.nodeValue='Start scooter loop ';
   }
   function goHome() {
+    fieldGuide.closeWalk();fieldGuide.showArrival();
     resetRace();mounted=false;pos.set(...spawn);parked.set(spawn[0]+7,2.2);
     speed=0;heading=0;yaw=0;pitch=.12;
     cameraAngle=0;cameraPitch=pitch;visualHeading=0;
@@ -127,7 +144,8 @@ function run() {
     $('race-next').textContent=`Next · ${route[checkpoint+1][2]}`;
   }
   function startRace() {
-    renderer.domElement.focus({preventScroll:true});
+    fieldGuide.closeWalk();fieldGuide.showArrival();
+    focusScene();
     pos.set(route[0][0],route[0][1]);
     heading=Math.atan2(route[1][1]-pos.y,route[1][0]-pos.x);
     yaw=0;pitch=.31;speed=0;mounted=true;elapsed=0;checkpoint=0;
@@ -145,13 +163,12 @@ function run() {
       mounted=true;pos.copy(parked);speed=0;
     }
   }
+  function focusScene() { renderer.domElement.focus({preventScroll:true}); }
   const directory=$('destinations');
-  for(const [index,[name,kind]] of campus.destinations.entries()){
+  for(const [index,[name,kind]] of destinations.entries()){
     $(kind+'-options').append(new Option(name,index));
   }
-  directory.onchange=()=>{
-    if(directory.value==='')return;
-    const [, ,x,z,angle]=campus.destinations[Number(directory.value)];
+  function goTo(x,z,angle) {
     resetRace();pos.set(x,z);parked.copy(pos);
     if(!mounted){
       for(const offset of [1.5,-1.5]){
@@ -161,7 +178,27 @@ function run() {
     }
     speed=0;heading=angle;yaw=mounted?0:angle;pitch=.12;
     cameraAngle=angle;cameraPitch=pitch;visualHeading=angle;
-    directory.value='';keys.clear();renderer.domElement.focus({preventScroll:true});
+    clearInput();focusScene();
+  }
+  const fieldGuide = installFieldGuide(
+    stop => {
+      const [x,z] = stop.position, [tx,tz] = stop.target;
+      mounted = false;
+      goTo(x,z,Math.atan2(tz-z,tx-x));
+    },
+    focusScene,
+    ([x,z]) => {
+      yaw = heading = Math.atan2(z-pos.y,x-pos.x);
+      pitch = .12;
+    }
+  );
+  directory.onchange=()=>{
+    if(directory.value==='')return;
+    const [name,,x,z,angle]=destinations[Number(directory.value)];
+    fieldGuide.closeWalk();
+    goTo(x,z,angle);
+    fieldGuide.showArrival(name);
+    directory.value='';
   };
   $('start-race').onclick=startRace;
   $('help').onclick=()=>{
@@ -179,6 +216,7 @@ function run() {
     screen=next;app.dataset.screen=next;
     clearInput();$('controls').hidden=true;$('help').setAttribute('aria-expanded','false');
     $('title-menu').hidden=next!=='title';$('character').hidden=next!=='character';
+    if(next!=='play')fieldGuide.closeWalk();
     if(next==='character')restoreLook();
     renderer.domElement.tabIndex=next==='play'?0:-1;
     resize();
@@ -195,12 +233,12 @@ function run() {
       if(screen==='character'&&event.code==='Escape'){restoreLook();setScreen('title');}
       return;
     }
-    if(event.target.closest?.('select,input'))return;
+    if(fieldGuide.sourcesOpen || event.target.closest?.('select,input'))return;
     if(event.ctrlKey||event.metaKey||event.altKey||!allowed.test(event.code))return;
     if(event.code==='Space'&&event.target.closest?.('button'))return;
     event.preventDefault();keys.add(event.code);
     if(event.repeat)return;
-    if(event.code==='KeyE')toggleScooter();
+    if(event.code==='KeyE'){fieldGuide.exitPhotoView();toggleScooter();}
     if(event.code==='KeyR')startRace();
     if(event.code==='Escape')goHome();
   });
@@ -211,6 +249,7 @@ function run() {
   const canvas=renderer.domElement;
   canvas.addEventListener('pointerdown',event=>{
     if(screen!=='play'||event.button!==0)return;
+    fieldGuide.exitPhotoView();
     dragStart=[event.clientX,event.clientY];canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener('pointermove',event=>{
@@ -233,8 +272,10 @@ function run() {
   }
   function has(...codes){return codes.some(code=>keys.has(code));}
   function simulate(dt, now) {
+    if(fieldGuide.sourcesOpen)keys.clear();
     const forward=Number(has('KeyW','ArrowUp'))-Number(has('KeyS','ArrowDown'));
     const turn=Number(has('KeyD','ArrowRight'))-Number(has('KeyA','ArrowLeft'));
+    if(forward||turn)fieldGuide.exitPhotoView();
     const previousX=pos.x, previousZ=pos.y;
     if(mounted){
       const target=has('Space')?0:forward>0?9:forward<0?-2.5:0;
@@ -285,7 +326,7 @@ function run() {
 
   function drawMap(){
     const gate=(race==='running'||race==='ready')?route[checkpoint+1]:null;
-    paintMap(pos.x,pos.y,heading,gate,wide);
+    paintMap(pos.x,pos.y,heading,gate,wide,fieldGuide.stop);
   }
 
   const aim=new T.Vector3(), goal=new T.Vector3();
@@ -313,6 +354,7 @@ function run() {
     sky.material.uniforms.time.value=reduceMotion?0:now*.000015;
     portraitLight.visible=screen==='character';
     if(screen!=='play'){
+      marker.visible = false;
       const editor=screen==='character';
       player.group.visible=editor;vehicle.visible=false;blob.visible=editor;
       gates.forEach(g=>g.visible=false);
@@ -351,18 +393,38 @@ function run() {
         break;
       }
     }
-    goal.y=Math.max(goal.y,elevation(goal.x,goal.z)+1.2);
-    camera.position.copy(goal);
-    aim.set(pos.x+Math.cos(angle)*3.3,base+1.55,pos.y+Math.sin(angle)*3.3);
-    camera.lookAt(aim);
+    goal.y=Math.max(goal.y,groundHeight(goal.x,goal.z)+1.2);
+    const photo = fieldGuide.photoView;
+    const fov = photo?.fov ?? 57;
+    if (camera.fov !== fov) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+    if (photo) {
+      const [tx,tz] = photo.target;
+      camera.position.set(pos.x,base+1.65,pos.y);
+      camera.lookAt(tx,elevation(tx,tz)+photo.aimHeight,tz);
+    } else {
+      camera.position.copy(goal);
+      aim.set(pos.x+Math.cos(angle)*3.3,base+1.55,pos.y+Math.sin(angle)*3.3);
+      camera.lookAt(aim);
+    }
     sky.position.copy(camera.position);
+    player.group.visible = vehicle.visible = blob.visible = !photo;
     player.group.position.set(pos.x,base+(mounted?.23:0),pos.y);
     player.group.rotation.y=-visualHeading;
     const [sx,sz]=mounted?[pos.x,pos.y]:[parked.x,parked.y];
     vehicle.position.set(sx,groundHeight(sx,sz),sz);
     vehicle.rotation.y=mounted?-heading:0;
     contactShadow(pos.x,pos.y,base);
-    if(now-lastMap>50){drawMap();lastMap=now;}
+    const stop = fieldGuide.stop;
+    marker.visible = false;
+    if (stop) {
+      const [x,z] = stop.position;
+      marker.visible = Math.hypot(x-pos.x,z-pos.y)>4 && !photo;
+      marker.position.set(x,elevation(x,z)+.245,z);
+    }
+    if(now-lastMap>50){fieldGuide.update(pos.x,pos.y);drawMap();lastMap=now;}
     updateLamps(pos.x,pos.y,daylight);
     renderer.render(scene,camera);
   }
