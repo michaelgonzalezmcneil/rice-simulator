@@ -19,7 +19,7 @@
       <button class="menu-pill primary-pill" id="play">Play</button>
       <button class="menu-pill" id="customize">Customize character</button>
       <a class="menu-pill" href="https://stanfordsimulator.com/world/">Explore the world</a>
-      <a class="menu-pill" href="https://huggingface.co/datasets/michaelmcneil/rice-open-campus-map-public/blob/main/preview/rice-campus.glb">View 3D campus map</a>
+      <a id="campus-preview-open" class="menu-pill" href="https://huggingface.co/datasets/michaelmcneil/rice-open-campus-map-public/blob/main/preview/rice-campus.glb">View 3D campus map</a>
       <a class="menu-pill" href="https://huggingface.co/datasets/michaelmcneil/rice-open-campus-map-public">Download campus map dataset</a>
     </div>
     <div class="scene-caption">Lovett Hall <span>· Houston, Texas</span></div>
@@ -146,8 +146,23 @@
     </div>
     <div id="source-content" class="source-content"></div>
   </dialog>
+  <dialog id="campus-preview" class="source-dialog campus-preview" aria-labelledby="campus-preview-title" data-model="https://huggingface.co/datasets/michaelmcneil/rice-open-campus-map-public/resolve/main/preview/rice-campus.glb">
+    <div class="source-heading">
+      <h2 id="campus-preview-title">3D campus map</h2>
+      <form method="dialog"><button class="quiet-button" autofocus>Back to menu</button></form>
+    </div>
+    <div class="campus-preview-stage">
+      <p role="status">Loading the 3D campus map…</p>
+      <a class="campus-preview-fallback" href="https://huggingface.co/datasets/michaelmcneil/rice-open-campus-map-public/blob/main/preview/rice-campus.glb" hidden>Open the map on Hugging Face</a>
+    </div>
+    <div class="campus-preview-caption">
+      <span>Drag to rotate. Scroll or pinch to zoom.</span>
+      <span>Rice Open Campus Map · © OpenStreetMap contributors · ODbL 1.0 · USGS 3DEP</span>
+    </div>
+  </dialog>
   <footer><span>Unofficial campus game</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Map © OpenStreetMap contributors</a><a href="https://www.fisheries.noaa.gov/inport/item/79717" target="_blank" rel="noopener">Elevation · USGS</a></footer>
 </main>
 <script>/* GAME */</script>
+<script src="src/campus-preview.js" defer></script>
 </body>
 </html>
