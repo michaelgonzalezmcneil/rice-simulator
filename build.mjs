@@ -26,7 +26,6 @@ const landmark = name => {
 const quadAssets = {
   terrain: 'ground/patches/academic-quad-terrain.glb',
   paths: 'ground/patches/academic-quad-paths.glb',
-  lovett: landmark('Lovett Hall'),
   fondren: landmark('Fondren Library')
 };
 const [x, z] = quadOrigin;

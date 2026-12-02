@@ -3,7 +3,6 @@ import { Group, Matrix4 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import terrain from 'rice-quad:terrain';
 import paths from 'rice-quad:paths';
-import lovett from 'rice-quad:lovett';
 import fondren from 'rice-quad:fondren';
 import campus from 'rice-quad:campus';
 import frame from 'rice-quad:frame';
@@ -36,7 +35,7 @@ function addLayer(group, scene) {
 
 export async function loadReleasedQuad(paving) {
   const loader = new GLTFLoader();
-  const layers = await Promise.all([terrain, paths, lovett, fondren].map(bytes =>
+  const layers = await Promise.all([terrain, paths, fondren].map(bytes =>
     loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '')
   ));
   const quad = releaseGroup('Rice Open Campus Map · Academic Quad');
@@ -59,10 +58,13 @@ export async function loadReleasedCampus(paving) {
     const length = view.getUint32(offset, true);
     offset += 4;
     if (length < 12 || offset + length > bytes.byteLength) throw new Error('Invalid campus model length');
-    const { scene } = await loader.parseAsync(bytes.slice(offset, offset + length), '');
-    addLayer(group, scene);
-    // The second model is the ground bundle, including the Quad paths.
-    if (index === 1) finishReleasedPaths(scene, paving);
+    // The game renders Lovett Hall from source in both map modes.
+    if (index !== campus.lovettIndex) {
+      const { scene } = await loader.parseAsync(bytes.slice(offset, offset + length), '');
+      addLayer(group, scene);
+      // The second model is the ground bundle, including the Quad paths.
+      if (index === 1) finishReleasedPaths(scene, paving);
+    }
     offset += length;
     // Yield between batches so the first playable scene stays responsive.
     if ((index + 1) % 8 === 0) await new Promise(resolve => setTimeout(resolve, 0));

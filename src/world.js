@@ -38,7 +38,8 @@ const cube = new T.BoxGeometry(1, 1, 1);
 const foliage = new T.IcosahedronGeometry(1, 1);
 const leaf = [0x628b42, 0x446939, 0x7c9d4b, 0x9ca956].map(material);
 // World-space masonry keeps the pattern the same size on the arch and wings.
-function addMasonry(material) {
+function addMasonry(material, fine = false) {
+  material.customProgramCacheKey = () => fine ? 'fine-masonry' : 'masonry';
   material.onBeforeCompile = shader => {
     shader.vertexShader = 'varying vec3 masonryPoint; varying vec3 masonryNormal;\n' + shader.vertexShader;
     shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `
@@ -56,7 +57,7 @@ function addMasonry(material) {
     shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
       #include <color_fragment>
       vec2 wall=vec2(abs(masonryNormal.x)>abs(masonryNormal.z)?masonryPoint.z:masonryPoint.x,masonryPoint.y);
-      vec2 grid=wall/vec2(.43,.17);
+      vec2 grid=wall/vec2(${fine ? ".24,.079" : ".43,.17"});
       grid.x+=mod(floor(grid.y),2.)*.5;
       vec2 cell=fract(grid);
       float variation=fract(sin(dot(floor(grid),vec2(12.9898,78.233)))*43758.5453);
@@ -64,9 +65,10 @@ function addMasonry(material) {
       vec2 width=max(fwidth(grid),vec2(.001));
       float joint=(1.-smoothstep(.032-width.y,.032+width.y,edge.y))+
                   (1.-smoothstep(.014-width.x,.014+width.x,edge.x));
-      float visible=(1.-smoothstep(.07,.28,max(width.x,width.y)))*(1.-abs(masonryNormal.y));
+      float visible=(1.-smoothstep(.07,${fine ? ".58" : ".28"},max(width.x,width.y)))*(1.-abs(masonryNormal.y));
       vec3 blocks=diffuseColor.rgb*mix(.84,1.13,variation);
-      diffuseColor.rgb=mix(diffuseColor.rgb,mix(blocks,vec3(.57,.45,.34),min(joint,1.)*.65),visible);
+      vec3 mortar = ${fine ? "vec3(.42,.36,.28)" : "vec3(.57,.45,.34)"};
+      diffuseColor.rgb=mix(diffuseColor.rgb,mix(blocks,mortar,min(joint,1.)*${fine ? ".76" : ".65"}),visible);
     `);
   };
 }
@@ -115,7 +117,6 @@ function liftSince(group,index,offset) {
 }
 const limestone=material(0xe9d7b7), granite=material(0xd3afa1), recess=material(0x303333);
 const archStone = material(0xd6c2a9);
-const ribStone = new T.MeshStandardMaterial({color:0xdbcaac,side:T.DoubleSide,roughness:.88});
 const archShape=new T.Shape();
 archShape.moveTo(-1,0);archShape.absarc(0,0,1,Math.PI,0,true);
 archShape.lineTo(1,1.14);archShape.lineTo(-1,1.14);archShape.closePath();
@@ -133,8 +134,174 @@ function arcade(scene,x,z,base,pitch,count,spring,depth,stone){
   }
   box(scene,x+depth*.5,base+spring*.5,z+(count-.5)*pitch,depth,spring,pitch*.1,stone);
 }
-const portalLimestone = material(0xd4c8b3);
+const lovettBrick = material(0xa48065);
+const lovettBrickDark = material(0x97735a);
+const arcadeRearBrick = material(0x695748);
+[lovettBrick, lovettBrickDark, arcadeRearBrick].forEach(finish => addMasonry(finish, true));
+const lovettStone = material(0xd5d0c2);
+const arcadeSoffit = new T.MeshStandardMaterial({color:0x918879, roughness:1, side:T.DoubleSide});
+const arcadeColumn = new T.CylinderGeometry(.215,.275,1,12);
+const portalLimestone = material(0xcac5b8);
 const portalBrick = material(0x8a6552);
+const portalMortar = material(0xae9980);
+const carvedStone = [0xb9b6ac, 0xd0ccc0, 0xdad6c9, 0xc4bfb3].map(material);
+const arcadeArchBrick = [
+  carvedStone[2], material(0x986247), material(0xa27052),
+  material(0x925c45), material(0xa87557), material(0x99684d)
+];
+
+// Each stone follows the arch so the mortar joints stay radial.
+function archCourse(scene, x, spring, inner, width, depth, count, center = 0, finishes = carvedStone) {
+  const courses = finishes.map(() => []);
+  const pitch = Math.PI / count;
+  for (let i = 0; i < count; i++) {
+    const start = i * pitch + .005;
+    const end = (i + 1) * pitch - .005;
+    const outer = inner + width;
+    const shape = new T.Shape();
+    shape.moveTo(inner * Math.cos(start), inner * Math.sin(start));
+    shape.absarc(0, 0, inner, start, end, false);
+    shape.lineTo(outer * Math.cos(end), outer * Math.sin(end));
+    shape.absarc(0, 0, outer, end, start, true);
+    shape.closePath();
+    const geometry = new T.ExtrudeGeometry(shape, {
+      depth, bevelEnabled: true, bevelSize: .01, bevelThickness: .01, bevelSegments: 1, curveSegments: 3
+    });
+    geometry.rotateY(Math.PI / 2);
+    const finish = finishes === carvedStone ? i * 3 + Math.floor(i / 5) : i;
+    courses[finish % courses.length].push(geometry);
+  }
+  // Merge within each finish so the recessed joints only add a few draw calls.
+  courses.forEach((pieces, index) => {
+    const mesh = new T.Mesh(mergeGeometries(pieces), finishes[index]);
+    mesh.position.set(x, spring, center);
+    scene.add(mesh);
+    pieces.forEach(piece => piece.dispose());
+  });
+}
+const reliefLeaf = new T.SphereGeometry(1, 8, 5);
+const balconyColumn = new T.LatheGeometry([
+  [.16,0], [.16,.07], [.13,.10], [.13,.16], [.09,.19], [.075,.85],
+  [.105,.88], [.105,.92], [.15,.96], [.16,1]
+].map(([radius,height]) => new T.Vector2(radius,height)), 14);
+
+function portalCarving(scene, x, spring, radius) {
+  // Paired leaves and a bead repeat around the molding and down both jambs.
+  const stamp = (y,z,angle) => {
+    for (const side of [-1,1]) {
+      const leaf = new T.Mesh(reliefLeaf, carvedStone[2]);
+      leaf.position.set(x,y + side*.064*Math.sin(angle),z + side*.064*Math.cos(angle));
+      leaf.rotation.x = -angle + side*.55;
+      leaf.scale.set(.046,.079,.036);
+      scene.add(leaf);
+    }
+    const bead = new T.Mesh(reliefLeaf, carvedStone[1]);
+    bead.position.set(x+.014,y,z);
+    bead.scale.set(.044,.035,.035);
+    scene.add(bead);
+  };
+  for (let index = 0; index < 52; index++) {
+    const angle = (index+.5)*Math.PI/52;
+    stamp(spring+radius*Math.sin(angle),radius*Math.cos(angle),angle);
+  }
+  for (const side of [-1,1]) {
+    for (let y=.72; y<spring-.25; y+=.22) stamp(y,side*radius,side === 1 ? 0 : Math.PI);
+  }
+}
+
+const stoneRoundel = new T.CylinderGeometry(1,1,1,24);
+stoneRoundel.rotateZ(Math.PI/2);
+
+function balconyFrieze(scene, face, base, pitch) {
+  box(scene,face+.075,base+.69,0,.39,1.38,7.24,portalLimestone);
+  box(scene,face+.16,base+1.31,0,.52,.16,7.52,carvedStone[2]);
+  for (let bay=0; bay<6; bay++) {
+    const z=(bay-2.5)*pitch;
+    box(scene,face+.275,base+.59,z,.08,1.01,pitch-.15,carvedStone[0]);
+    box(scene,face+.313,base+.57,z,.055,.86,pitch-.31,portalLimestone);
+    for (const offset of [-.42,.42]) {
+      box(scene,face+.349,base+.59,z+offset,.074,.92,.043,carvedStone[2]);
+    }
+    box(scene,face+.348,base+.55,z,.074,.57,.047,carvedStone[2]);
+    for (const side of [-1,1]) {
+      for (let tier=0; tier<3; tier++) {
+        const leaf = new T.Mesh(reliefLeaf,carvedStone[1]);
+        leaf.position.set(face+.374,base+.34+tier*.18,z+side*.124);
+        leaf.rotation.x=side*.68;
+        leaf.scale.set(.038,.114,.052);
+        scene.add(leaf);
+      }
+    }
+  }
+  for (let index=0; index<=6; index++) {
+    const z=(index-3)*pitch;
+    for (const [x,radius,depth,finish] of [
+      [face+.348,.17,.105,carvedStone[2]],
+      [face+.406,.126,.034,finialInset],
+      [face+.429,.078,.031,carvedStone[0]]
+    ]) {
+      const disc = new T.Mesh(stoneRoundel,finish);
+      disc.position.set(x,base+1.04,z);
+      disc.scale.set(depth,radius,radius);
+      scene.add(disc);
+    }
+  }
+}
+
+function towerParapet(scene, face, roof) {
+  const end = 3.92;
+  const panelStone = carvedStone[0];
+  // The panel backs sit behind the raised rails and stiles.
+  box(scene,face-.11,roof+.33,0,.50,.84,2*end,portalLimestone);
+  box(scene,face-.04,roof+.05,0,.68,.19,2*end,lovettStone);
+  box(scene,face-.05,roof+.73,0,.73,.14,2*end,carvedStone[2]);
+  for (const [center,width] of [[-2.46,1.9],[0,2.78],[2.46,1.9]]) {
+    box(scene,face+.147,roof+.36,center,.051,.48,width,panelStone);
+    for (const height of [.121,.599]) {
+      box(scene,face+.222,roof+height,center,.18,.07,width+.09,lovettStone);
+    }
+    for (const sign of [-1,1]) {
+      box(scene,face+.221,roof+.36,center+sign*width/2,.18,.45,.075,lovettStone);
+    }
+  }
+  for (const sign of [-1,1]) {
+    const z = sign*end;
+    box(scene,face-.55,roof+.32,z,1.35,.61,.33,portalLimestone);
+    box(scene,face-.54,roof+.63,z,1.48,.11,.42,lovettStone);
+    box(scene,face-.016,roof+.43,z,.81,1.02,.76,portalLimestone);
+    box(scene,face+.393,roof+.45,z,.048,.67,.48,panelStone);
+    for (const offset of [-.265,.265]) {
+      box(scene,face+.43,roof+.45,z+offset,.085,.73,.09,lovettStone);
+    }
+    box(scene,face+.04,roof+.95,z,.94,.13,.91,carvedStone[2]);
+    box(scene,face+.045,roof+.064,z,.94,.15,.86,lovettStone);
+  }
+}
+
+function balcony(scene, face, floor) {
+  const pitch = 1.2;
+  const spring = 2.55;
+  const radius = pitch*.46;
+  box(scene,face+.13,floor-.04,0,.98,.22,7.52,lovettStone);
+  box(scene,face+.17,floor+spring+.72,0,.43,.16,7.36,portalLimestone);
+  balconyFrieze(scene,face,floor+spring+.8,pitch);
+  for (let bay=0; bay<6; bay++) {
+    const z = -3+bay*pitch;
+    const panel = new T.Mesh(spandrel,portalLimestone);
+    panel.position.set(face+.06,floor+spring,z);
+    panel.scale.set(.32,radius,radius);
+    scene.add(panel);
+    archCourse(scene,face+.38,floor+spring,radius,.106,.085,8,z);
+  }
+  for (let index=0; index<=6; index++) {
+    const z = -3.6+index*pitch;
+    const column = new T.Mesh(balconyColumn,lovettStone);
+    column.position.set(face+.4,floor+.08,z);
+    column.scale.y=spring-.08;
+    scene.add(column);
+    box(scene,face+.4,floor+spring-.01,z,.38,.095,.37,carvedStone[2]);
+  }
+}
 const libraryBrick = material(0xc79a7b);
 const libraryStone = material(0xded1be);
 const libraryArcadeShadow = material(0x584d42);
@@ -158,34 +325,537 @@ function arcWindowForTower(scene,x,side,z,y,width,height){
   archWindow(scene,x+side*.29,y,z,width+.24,height+.26,limestone);
   archWindow(scene,x+side*.41,y+.12,z,width,height,glass);
 }
+const balconyIron = new T.MeshStandardMaterial({color:0x26332f,metalness:.42,roughness:.63});
+const ironScroll = new T.TorusGeometry(1,.13,5,12);
+
+function wingWindowBay(scene, z) {
+  // The lower window opens onto a shallow stone shelf with a three-sided iron rail.
+  const sill = 5.42;
+  box(scene,8.34,sill,z,.88,.18,1.78,lovettStone);
+  box(scene,8.12,7.21,z,.28,3.48,1.52,carvedStone[0]);
+  box(scene,8.28,7.21,z,.07,3.2,1.31,lovettStone);
+  box(scene,8.322,7.21,z,.02,2.98,1.08,recess);
+  box(scene,8.337,7.86,z,.022,1.38,.78,glass);
+  box(scene,8.337,6.37,z,.022,1.37,.78,glass);
+  box(scene,8.35,7.21,z,.035,2.98,.067,balconyIron);
+  box(scene,8.19,8.97,z,.39,.14,1.64,lovettStone);
+  box(scene,8.13,9.08,z,.25,.095,1.76,carvedStone[0]);
+  for (const side of [-1,1]) {
+    box(scene,8.28,7.23,z+side*.66,.13,3.29,.095,carvedStone[2]);
+    box(scene,8.73,5.93,z+side*.77,.067,.86,.065,balconyIron);
+    for (const y of [5.59,6.32]) box(scene,8.45,y,z+side*.77,.59,.048,.055,balconyIron);
+    for (const x of [8.29,8.47,8.63]) box(scene,x,5.96,z+side*.77,.034,.72,.034,balconyIron);
+  }
+  for (const y of [5.59,6.32]) box(scene,8.73,y,z,.056,.052,1.56,balconyIron);
+  for (let index=-3; index<=3; index++) {
+    const railZ=z+index*.186;
+    box(scene,8.728,5.95,railZ,.027,.72,.024,balconyIron);
+    if (index < 3) {
+      for (const [height,offset] of [[5.82,.063],[6.08,.122]]) {
+        const scroll=new T.Mesh(ironScroll,balconyIron);
+        scroll.rotation.y=Math.PI/2;
+        scroll.position.set(8.744,height,railZ+offset);
+        scroll.scale.set(.052,.112,.074);
+        scene.add(scroll);
+      }
+    }
+  }
+
+  const upperSill=11.06;
+  box(scene,8.17,upperSill,z,.39,.18,2.41,lovettStone);
+  const spring=12.91;
+  for (const offset of [-.57,.57]) {
+    const center=z+offset;
+    archWindow(scene,8.055,upperSill,center,1.16,2.55,carvedStone[0]);
+    archWindow(scene,8.092,upperSill+.12,center,.86,2.26,recess);
+    archWindow(scene,8.106,upperSill+.26,center,.68,2.07,glass);
+    archCourse(scene,8.1,spring,.427,.123,.15,8,center);
+    box(scene,8.132,12.04,center,.037,1.38,.045,balconyIron);
+    for (const y of [11.65,12.02,12.39,12.76]) box(scene,8.134,y,center,.034,.037,.65,balconyIron);
+  }
+  for (const offset of [-1.08,0,1.08]) {
+    const pier = new T.Mesh(balconyColumn,lovettStone);
+    pier.position.set(8.18,upperSill+.09,z+offset);
+    pier.scale.set(.61,spring-upperSill-.06,.65);
+    scene.add(pier);
+    box(scene,8.19,spring-.026,z+offset,.21,.106,.25,carvedStone[2]);
+  }
+}
+
+const arcadeBaseMolding = new T.LatheGeometry([
+  [.334,0], [.348,.018], [.339,.043], [.311,.062], [.282,.073],
+  [.273,.086], [.289,.104], [.292,.124], [.278,.145], [.263,.153]
+].map(([radius,height]) => new T.Vector2(radius,height)),20);
+
+function arcadeColumnBase(scene, x, z) {
+  box(scene,x,.066,z,.85,.132,.85,carvedStone[0]);
+  box(scene,x,.144,z,.75,.064,.75,portalLimestone);
+  box(scene,x,.187,z,.69,.037,.69,carvedStone[2]);
+  const molding = new T.Mesh(arcadeBaseMolding,lovettStone);
+  molding.position.set(x,.201,z);
+  scene.add(molding);
+}
+
+const arcadeCapitalBell = new T.LatheGeometry([
+  [.215,0], [.246,.018], [.247,.059], [.224,.079], [.224,.11],
+  [.247,.155], [.265,.205], [.304,.251], [.345,.28], [.352,.32]
+].map(([radius,height]) => new T.Vector2(radius,height)),16);
+
+function arcadeCapital(scene, x, spring, z) {
+  const base = spring-.365;
+  const bell = new T.Mesh(arcadeCapitalBell,carvedStone[0]);
+  bell.position.set(x,base,z);
+  scene.add(bell);
+  for (let tier=0; tier<2; tier++) {
+    for (let index=0; index<8; index++) {
+      const angle = (index+tier*.5)*Math.PI/4;
+      const dx = Math.cos(angle), dz = Math.sin(angle);
+      const leaf = new T.Mesh(reliefLeaf,carvedStone[tier+1]);
+      const radius = .232+tier*.055;
+      leaf.position.set(x+dx*radius,base+.142+tier*.088,z+dz*radius);
+      leaf.scale.set(.062,.10,.067);
+      leaf.quaternion.setFromUnitVectors(
+        new T.Vector3(0,1,0), new T.Vector3(dx*.42,1,dz*.42).normalize()
+      );
+      scene.add(leaf);
+    }
+  }
+  for (const side of [-1,1]) {
+    const scroll = new T.Mesh(stoneRoundel,carvedStone[2]);
+    scroll.position.set(x+.26,spring-.098,z+side*.23);
+    scroll.scale.set(.156,.074,.082);
+    scene.add(scroll);
+    const eye = new T.Mesh(reliefLeaf,carvedStone[0]);
+    eye.position.set(x+.348,spring-.098,z+side*.23);
+    eye.scale.set(.019,.032,.032);
+    scene.add(eye);
+  }
+  box(scene,x,spring-.035,z,.75,.076,.75,lovettStone);
+  box(scene,x,spring+.021,z,.79,.044,.79,carvedStone[2]);
+}
+
+const arcadePavingStone = [0xb8ae9b,0xc3b9a6,0xc8beae,0xbeb5a4].map(material);
+
+function arcadePaving(scene, start, length, back, face) {
+  const edge = face+.66;
+  const mid = start+length/2;
+  const floor = .102;
+  // A continuous plinth supports the stone flags and forms the low front riser.
+  box(scene,(back+edge)/2,-.093,mid,edge-back,.374,length,portalLimestone);
+  box(scene,edge+.039,floor-.063,mid,.135,.081,length,carvedStone[0]);
+  const rows = 6;
+  const columns = Math.ceil(length/.86);
+  const depth = (edge-back)/rows;
+  const width = length/columns;
+  for (let row=0; row<rows; row++) {
+    const x = back+(row+.5)*depth;
+    for (let column=0; column<columns; column++) {
+      const z = start+(column+.5)*width;
+      const stone = arcadePavingStone[(row*17+column*7+Math.floor(column/3))%arcadePavingStone.length];
+      box(scene,x,floor-.008,z,depth-.014,.024,width-.015,stone);
+    }
+  }
+  for (let column=0; column<columns; column++) {
+    const z = start+(column+.5)*width;
+    box(scene,edge+.039,floor-.012,z,.164,.03,width-.013,lovettStone);
+  }
+}
+
+function quadArcade(scene, start, pitch) {
+  const spring = 2.35;
+  const radius = pitch * .456;
+  const face = 8.02;
+  const back = 4.66;
+  const soffit = new T.CylinderGeometry(radius, radius, face-back, 24, 1, true, 0, Math.PI);
+  soffit.rotateZ(Math.PI/2);
+  arcadePaving(scene,start,8*pitch,back,face);
+  for (let bay = 0; bay < 8; bay++) {
+    const center = start + (bay+.5)*pitch;
+    const spandrelPanel = new T.Mesh(spandrel, lovettBrick);
+    spandrelPanel.position.set(face-.48,spring,center);
+    spandrelPanel.scale.set(.48,radius,radius);
+    scene.add(spandrelPanel);
+    const vault = new T.Mesh(soffit, arcadeSoffit);
+    vault.position.set((face+back)/2,spring,center);
+    scene.add(vault);
+    // Pale moldings frame a radial brick band with regularly spaced stone voussoirs.
+    archCourse(scene,face,spring,radius,.065,.17,24,center);
+    archCourse(scene,face-.016,spring,radius+.068,.155,.143,37,center,arcadeArchBrick);
+    archCourse(scene,face-.01,spring,radius+.228,.068,.16,24,center);
+    box(scene,back+.017,2.14,center,.04,4.28,pitch,arcadeRearBrick);
+    // Keep the limestone courses aligned from bay to bay and break them at the windows.
+    for (const [height,thickness,clearance] of [
+      [.67,.106,.745], [1.30,.132,.745], [2.02,.104,.745],
+      [2.68,.137,.68], [3.32,.108,0]
+    ]) {
+      const length = pitch/2-clearance;
+      const offset = (pitch/2+clearance)/2;
+      for (const side of [-1,1]) {
+        box(scene,back+.045,height,center+side*offset,.04,thickness,length,portalLimestone);
+      }
+    }
+    archWindow(scene,back+.043,.64,center,1.45,2.51,portalLimestone);
+    archWindow(scene,back+.05,.76,center,1.12,2.23,recess);
+    box(scene,back+.052,1.53,center,.018,1.43,.047,arcadeSoffit);
+    box(scene,back+.055,.468,center,.09,.10,pitch,carvedStone[0]);
+    const lowWindowWidth = .46;
+    for (const offset of [-.39,.39]) {
+      const z = center+offset;
+      // The sill, lintel and jambs project beyond the low glazing.
+      box(scene,back+.076,.259,z,.045,.288,lowWindowWidth,recess);
+      for (const jamb of [-.253,.253]) {
+        box(scene,back+.103,.259,z+jamb,.08,.322,.058,portalLimestone);
+      }
+      box(scene,back+.112,.114,z,.11,.061,.581,lovettStone);
+      box(scene,back+.099,.408,z,.082,.065,.56,portalLimestone);
+      box(scene,back+.106,.261,z,.018,.277,.036,arcadeSoffit);
+    }
+    for (const [offset,width] of [[0,.258],[-(pitch/2+.643)/2,pitch/2-.643],[(pitch/2+.643)/2,pitch/2-.643]]) {
+      box(scene,back+.065,.259,center+offset,.082,.318,width,carvedStone[0]);
+    }
+  }
+  for (let bay = 0; bay <= 8; bay++) {
+    const z = start+bay*pitch;
+    const column = new T.Mesh(arcadeColumn,lovettStone);
+    column.position.set(face-.02,1.098,z);
+    column.scale.y=1.79;
+    scene.add(column);
+    arcadeColumnBase(scene,face-.02,z);
+    arcadeCapital(scene,face-.02,spring,z);
+    box(scene,face-.24,3.6,z,.48,2.58,pitch-2*radius,lovettBrick);
+  }
+}
+
+const roofBaluster = new T.LatheGeometry([
+  [.102,0], [.102,.09], [.068,.15], [.062,.28], [.093,.42],
+  [.087,.58], [.057,.71], [.062,.88], [.094,.94], [.094,1]
+].map(([radius,height]) => new T.Vector2(radius,height)),12);
+const finialInset = material(0x8a8374);
+
+const flagpoleMetal = new T.MeshStandardMaterial({color:0x353b38,metalness:.36,roughness:.61});
+const flagpoleShaft = new T.CylinderGeometry(.023,.042,1,8);
+const flagpoleTube = new T.CylinderGeometry(1,1,1,8);
+const poleAxis = new T.Vector3(0,1,0);
+
+function wingFlagpole(scene, face, y, z) {
+  function rod(geometry, start, end, radius = 1) {
+    const direction = end.clone().sub(start);
+    const mesh = new T.Mesh(geometry,flagpoleMetal);
+    mesh.position.copy(start).lerp(end,.5);
+    mesh.scale.set(radius,direction.length(),radius);
+    mesh.quaternion.setFromUnitVectors(poleAxis,direction.normalize());
+    scene.add(mesh);
+  }
+
+  const heel = new T.Vector3(face+.14,y,z);
+  const tip = new T.Vector3(face+3.8,y+4.65,z+.06);
+  const collar = heel.clone().lerp(tip,.085);
+  box(scene,face+.076,y-.21,z,.14,.63,.24,flagpoleMetal);
+  for (const height of [y+.025,y-.44]) {
+    for (const offset of [-.078,.078]) {
+      const bolt = new T.Mesh(reliefLeaf,carvedStone[0]);
+      bolt.position.set(face+.15,height,z+offset);
+      bolt.scale.set(.022,.027,.027);
+      scene.add(bolt);
+    }
+  }
+  rod(flagpoleShaft,heel,tip);
+  rod(flagpoleTube,heel,collar,.066);
+  rod(flagpoleTube,new T.Vector3(face+.15,y-.39,z),collar,.029);
+  const cap = new T.Mesh(reliefLeaf,flagpoleMetal);
+  cap.position.copy(tip);
+  cap.scale.setScalar(.044);
+  scene.add(cap);
+}
+
+function quadRoofline(scene, start, pitch, roof) {
+  const face = 8.02;
+  const mid = start + 4*pitch;
+  box(scene,face,roof+.07,mid,.72,.22,8*pitch,lovettStone);
+  box(scene,face,roof+1.05,mid,.56,.13,8*pitch,carvedStone[2]);
+
+  for (let bay=0; bay<8; bay++) {
+    const center = start+(bay+.5)*pitch;
+    const count = Math.round((pitch-.72)/.32);
+    for (let index=0; index<count; index++) {
+      const z = center + ((index+.5)/count-.5)*(pitch-.72);
+      const baluster = new T.Mesh(roofBaluster,lovettStone);
+      baluster.position.set(face,roof+.18,z);
+      baluster.scale.y=.81;
+      scene.add(baluster);
+    }
+  }
+  for (let index=0; index<=8; index++) {
+    const z = start+index*pitch;
+    const pedestal = index === 0 || index === 8;
+    const base = pedestal ? roof-.4 : roof-2.23;
+    const neck = roof+1.34;
+    box(scene,face,base+.13,z,.75,.26,.82,carvedStone[0]);
+    box(scene,face,(base+neck)/2,z,.61,neck-base,.66,lovettStone);
+    box(scene,face,neck-.045,z,.69,.12,.75,carvedStone[2]);
+    if (!pedestal) {
+      if (start > 0) wingFlagpole(scene,face+.34,roof-.59,z);
+      box(scene,face+.314,roof-.83,z,.036,1.72,.37,finialInset);
+      for (const y of [roof-1.42,roof-.83,roof-.24]) {
+        const rosette = new T.Mesh(reliefLeaf,carvedStone[1]);
+        rosette.position.set(face+.342,y,z);
+        rosette.scale.set(.044,.105,.095);
+        scene.add(rosette);
+      }
+    }
+    const crest = new T.Mesh(reliefLeaf,lovettStone);
+    crest.position.set(face,neck+.26,z);
+    crest.scale.set(.32,.4,.32);
+    scene.add(crest);
+    const medallion = new T.Mesh(reliefLeaf,carvedStone[0]);
+    medallion.position.set(face+.267,neck+.29,z);
+    medallion.scale.set(.082,.26,.207);
+    scene.add(medallion);
+  }
+}
+
+const spandrelBrick = [0x9e7457,0xaa805f,0xa17a5e,0xb18465].map(material);
+const shieldOutline = new T.Shape();
+shieldOutline.moveTo(-.29,.25);
+shieldOutline.lineTo(.29,.25);
+shieldOutline.bezierCurveTo(.27,-.11,.19,-.25,0,-.34);
+shieldOutline.bezierCurveTo(-.19,-.25,-.27,-.11,-.29,.25);
+shieldOutline.closePath();
+const carvedShield = new T.ExtrudeGeometry(shieldOutline, {
+  depth:.065,bevelEnabled:true,bevelThickness:.014,bevelSize:.014,bevelSegments:1,curveSegments:8
+});
+carvedShield.rotateY(Math.PI/2);
+
+function decorateSallyportSpandrel(scene, face, spring, opening) {
+  const tile = .28;
+  const diagonal = Math.SQRT1_2;
+  const pieces = spandrelBrick.map(() => []);
+  const brickFace = new T.BoxGeometry(.024,.065,.267);
+  for (let row=-14; row<=14; row++) {
+    for (let column=-14; column<=14; column++) {
+      const upright = (row+column)%2 === 0;
+      for (let course=0;course<4;course++) {
+        const offset = (course-1.5)*tile/4;
+        const u = column*tile + (upright ? offset : 0);
+        const v = row*tile + (upright ? 0 : offset);
+        const y = 7.35 + (u+v)*diagonal;
+        const z = (u-v)*diagonal;
+        if (y < spring+.25 || y > 9.05 || Math.abs(z) > 4.7 ||
+          Math.hypot(y-spring,z) < opening+.67) continue;
+        const piece = brickFace.clone();
+        piece.rotateX(upright ? -Math.PI/4 : Math.PI/4);
+        piece.translate(face+.019,y,z);
+        const finish = Math.abs(row*11+column*7+course*13)%pieces.length;
+        pieces[finish].push(piece);
+      }
+    }
+  }
+  brickFace.dispose();
+  pieces.forEach((course,index) => {
+    const mesh = new T.Mesh(mergeGeometries(course),spandrelBrick[index]);
+    scene.add(mesh);
+    course.forEach(piece => piece.dispose());
+  });
+
+  for (const sign of [-1,1]) {
+    const center = sign*4.18;
+    const y = 8.39;
+    const rim = new T.Mesh(carvedShield,carvedStone[2]);
+    rim.position.set(face+.072,y,center);
+    scene.add(rim);
+    const inset = new T.Mesh(carvedShield,carvedStone[0]);
+    inset.position.set(face+.145,y+.007,center);
+    inset.scale.set(.36,.75,.72);
+    scene.add(inset);
+    for (const side of [-1,1]) {
+      const curl = new T.Mesh(reliefLeaf,carvedStone[2]);
+      curl.position.set(face+.185,y-.011,center+side*.056);
+      curl.scale.set(.019,.108,.029);
+      curl.rotation.x=side*.55;
+      scene.add(curl);
+    }
+  }
+}
+
+function sallyportSideWall(scene, sign, tower) {
+  const lower = 6.25, upper = 9.42;
+  const opening = 5.16, halfWidth = .215;
+  // Leave an opening in the outer masonry so the sill and glazing sit in a real reveal.
+  box(scene,-.175,tower/2-.4,sign*4.64,15.25,tower+.8,2.72,lovettBrickDark);
+  for (const [minY,maxY,minZ,maxZ] of [
+    [-.8,lower,3.28,6], [upper,tower,3.28,6],
+    [lower,upper,3.28,opening-halfWidth], [lower,upper,opening+halfWidth,6]
+  ]) {
+    box(scene,7.625,(minY+maxY)/2,sign*(minZ+maxZ)/2,.35,maxY-minY,maxZ-minZ,lovettBrickDark);
+  }
+  const middle = (lower+upper)/2;
+  box(scene,7.46,middle,sign*opening,.027,upper-lower,2*halfWidth,recess);
+  box(scene,7.484,middle,sign*opening,.018,upper-lower-.21,.32,glass);
+  for (const y of [7,7.77,8.54]) {
+    box(scene,7.506,y,sign*opening,.039,.039,.32,balconyIron);
+  }
+  for (const offset of [-halfWidth,halfWidth]) {
+    box(scene,7.705,middle,sign*(opening+offset),.33,upper-lower,.059,carvedStone[0]);
+  }
+  box(scene,7.78,lower,sign*opening,.52,.134,.59,lovettStone);
+  box(scene,7.754,upper,sign*opening,.38,.111,.54,lovettStone);
+  for (const [y,minZ,maxZ,height] of [
+    [5.16,5.23,5.75,.23], [10.33,4.96,5.68,.40],
+    [14.48,3.61,5.68,.38], [17.16,4.91,5.68,.33]
+  ]) {
+    box(scene,7.851,y,sign*(minZ+maxZ)/2,.12,height,maxZ-minZ,portalLimestone);
+  }
+}
+
+const lovettRoofTile = material(0x585650);
+
+function lovettWingRoof(scene, from, to, eave, ridge) {
+  const nearRidge = from < 0 ? -37 : from;
+  const farRidge = to < 0 ? to : 37;
+  const halfWidth = 6.55;
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute('position', new T.Float32BufferAttribute([
+    -halfWidth, eave, from, halfWidth, eave, from,
+    halfWidth, eave, to, -halfWidth, eave, to,
+    0, ridge, nearRidge, 0, ridge, farRidge
+  ], 3));
+  // The inner ends meet the Sallyport block.
+  const faces = [1, 4, 5, 1, 5, 2, 3, 5, 4, 3, 4, 0];
+  if (from < 0) faces.push(0, 4, 1);
+  if (to > 0) faces.push(2, 5, 3);
+  geometry.setIndex(faces);
+  geometry.computeVertexNormals();
+  scene.add(new T.Mesh(geometry, lovettRoofTile));
+}
+
+const passageLanternMetal = new T.MeshStandardMaterial({color:0x262824,metalness:.46,roughness:.57});
+const passageLanternGlass = material(0x7e7561);
+const lanternBody = new T.CylinderGeometry(.252,.195,.49,4,1,false,Math.PI/4);
+const lanternHood = new T.CylinderGeometry(.076,.294,.18,4,1,false,Math.PI/4);
+const lanternFoot = new T.CylinderGeometry(.205,.085,.13,4,1,false,Math.PI/4);
+
+function addPassageLanterns(scene, opening) {
+  for (const sign of [-1,1]) {
+    const wall = sign*(opening-.064);
+    const center = wall-sign*.46;
+    const arm = new T.CatmullRomCurve3([
+      new T.Vector3(0,3.14,wall), new T.Vector3(0,3.36,wall-sign*.105),
+      new T.Vector3(0,3.44,wall-sign*.28), new T.Vector3(0,3.34,center),
+      new T.Vector3(0,3.22,center)
+    ]);
+    const bracket = new T.TubeGeometry(arm,14,.024,6,false);
+    for (const x of [-4.1,1,6.1]) {
+      box(scene,x,2.96,wall,.23,.48,.09,passageLanternMetal);
+      const hook = new T.Mesh(bracket,passageLanternMetal);
+      hook.position.x=x;
+      scene.add(hook);
+      for (const [geometry, y, finish] of [
+        [lanternBody,2.815,passageLanternGlass],
+        [lanternHood,3.13,passageLanternMetal],
+        [lanternFoot,2.51,passageLanternMetal]
+      ]) {
+        const part = new T.Mesh(geometry,finish);
+        part.position.set(x,y,center);
+        scene.add(part);
+      }
+      for (const dx of [-1,1]) {
+        for (const dz of [-1,1]) {
+          const stile = box(scene,x+dx*.159,2.815,center+dz*.159,.033,.507,.033,passageLanternMetal);
+          stile.rotation.z=-dx*.083;
+          stile.rotation.x=dz*.083;
+        }
+      }
+      for (const [y,width] of [[2.574,.294],[3.055,.377]]) {
+        box(scene,x,y,center,width,.049,width,passageLanternMetal);
+      }
+    }
+  }
+}
+
+const vaultStone = new T.MeshStandardMaterial({color:0xc8bfac,vertexColors:true,roughness:.95});
+const vaultMortar = new T.MeshStandardMaterial({
+  color:0x827b6f, vertexColors:true, roughness:.98, side:T.DoubleSide
+});
+
+function vaultShade(x) {
+  return .28+.58*Math.pow(Math.abs(x)/7.425,2);
+}
+
+function layVaultStone(scene, spring, radius) {
+  const points = [], normals = [], colors = [], faces = [];
+  const length = 7.425;
+  const courses = 18;
+  const angleStep = Math.PI/courses;
+  const pitch = .91;
+  const joint = .021;
+  const tones = [.93,1,1.045,.97,1.025];
+  for (let row=0; row<courses; row++) {
+    const from = row*angleStep + joint/(2*radius);
+    const to = (row+1)*angleStep - joint/(2*radius);
+    for (let block=0, start=-length-(row%2)*pitch/2; start<length; block++,start+=pitch) {
+      const left = Math.max(start+joint/2,-length);
+      const right = Math.min(start+pitch-joint/2,length);
+      if (right <= left) continue;
+      const tint = tones[(row*11+block*7)%tones.length];
+      const first = points.length/3;
+      for (let segment=0; segment<=4; segment++) {
+        const angle = from+(to-from)*segment/4;
+        const y = Math.sin(angle), z = Math.cos(angle);
+        for (const x of [left,right]) {
+          points.push(x,radius*y,radius*z);
+          normals.push(0,-y,-z);
+          const shade = vaultShade(x)*tint;
+          colors.push(shade,shade,shade);
+        }
+        if (segment>0) {
+          const a = first+(segment-1)*2;
+          faces.push(a,a+2,a+3,a,a+3,a+1);
+        }
+      }
+    }
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  geometry.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
+  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geometry.setIndex(faces);
+  const stones = new T.Mesh(geometry,vaultStone);
+  stones.position.y=spring;
+  scene.add(stones);
+}
+
 function facade(scene) {
-  const wing=landmarks.lovettWing, tower=landmarks.lovettCenter;
+  const wing = 14.4, wingRidge = 16.4;
+  const tower = 21.0, centerDeck = 19.9;
   for(const [a,b] of [[-44,-6],[6,42]]){
     const mid=(a+b)/2, width=b-a;
-    box(scene,0,wing*.5-.5,mid,12.9,wing+1,width,brick[1]);
+    box(scene,0,(wing+4.8)/2,mid,12.9,wing-4.8,width,lovettBrick);
+    lovettWingRoof(scene, a, b, wing, wingRidge);
+    box(scene,-.9,1.9,mid,11.1,5.8,width,lovettBrick);
     for(const side of [-1,1]){
       const x=side*7.5;
-      box(scene,x,5.2,mid,2.3,.28,width,limestone);
-      box(scene,x,wing-.4,mid,2.2,.65,width,limestone);
-      box(scene,x,wing+.15,mid,2.35,.32,width,brick[0]);
+      box(scene,x,5.2,mid,2.3,.28,width,lovettStone);
+      box(scene,x,wing-.4,mid,2.2,.65,width,lovettStone);
+      if(side<0)box(scene,x,wing+.15,mid,2.35,.32,width,lovettBrickDark);
       for (const z of [a+1.9,b-1.9]){
-        box(scene,x,wing/2,z,2.0,wing+.9,2.9,brick[0]);
-        box(scene,x,wing+.42,z,2.18,.24,3.12,limestone);
+        box(scene,x,wing/2,z,2.0,wing+.9,2.9,lovettBrickDark);
+        box(scene,x,wing+.42,z,2.18,.24,3.12,lovettStone);
       }
-      box(scene,x,wing+.91,mid,.46,.17,width,limestone);
-      for(let z=a+.5;z<b;z+=.74)box(scene,x,wing+.54,z,.36,.63,.19,limestone);
       const pitch=width/8;
       if(side===1){
-        arcade(scene,7, a+pitch/2,0,pitch,8,2.2,.9,limestone);
-        box(scene,7.5,(wing+5)/2,mid,1,wing-5,width,brick[1]);
+        quadRoofline(scene,a,pitch,wing);
+        quadArcade(scene, a, pitch);
+        box(scene,7.5,(wing+5)/2,mid,1,wing-5,width,lovettBrick);
       }else{
-        arcade(scene,-8.36,a+pitch/2,5.1,pitch,8,5.85,.94,brick[0]);
-        box(scene,-7.37,2.2,mid,1.4,4.4,width,brick[1]);
-        for (const y of [.42,1.26,2.12,3.1,4.1])box(scene,-8.12,y,mid,.14,.19,width,limestone);
+        box(scene,x,wing+.91,mid,.46,.17,width,lovettStone);
+        for(let z=a+.5;z<b;z+=.74)box(scene,x,wing+.54,z,.36,.63,.19,lovettStone);
+        arcade(scene,-8.36,a+pitch/2,5.1,pitch,8,5.85,.94,lovettBrickDark);
+        box(scene,-7.37,2.2,mid,1.4,4.4,width,lovettBrick);
+        for (const y of [.42,1.26,2.12,3.1,4.1])box(scene,-8.12,y,mid,.14,.19,width,lovettStone);
         for(let i=1;i<8;i++){
           const z=a+i*pitch;
           box(scene,-8.43,8.43,z,.25,5.98,.32,archStone);
-          box(scene,-8.52,11.41,z,.32,.34,.51,limestone);
+          box(scene,-8.52,11.41,z,.32,.34,.51,lovettStone);
         }
       }
       for(let i=0;i<8;i++){
@@ -197,46 +867,55 @@ function facade(scene) {
           archWindow(scene,-8.18,1.08,z,1.48,2.85,archStone);
           archWindow(scene,-8.29,1.22,z,1.12,2.58,glass);
         }else{
-          box(scene,8.03,7.6,z,.13,2.65,1.38,limestone);
-          box(scene,8.13,7.6,z,.12,2.37,1.07,glass);
-          for(const offset of [-.56,.56]){
-            archWindow(scene,8.04,11.16,z+offset,1.06,2.95,limestone);
-            archWindow(scene,8.15,11.32,z+offset,.75,2.61,glass);
-          }
-          if(i>0)box(scene,8.13,9.55,z-pitch/2,.38,8.54,.39,limestone);
+          // The brick end piers occupy the two end bays.
+          if(i>0 && i<7)wingWindowBay(scene,z);
+          if(i>0)box(scene,8.13,9.55,z-pitch/2,.38,8.54,.39,lovettStone);
         }
       }
     }
   }
   const opening=3.28,spring=5.1;
-  for(const sign of [-1,1])box(scene,0,tower/2-.4,sign*4.64,15.6,tower+.8,2.72,brick[0]);
-  const portal=new T.Mesh(spandrel,brick[0]);
+  for(const sign of [-1,1])sallyportSideWall(scene,sign,tower);
+  const portal=new T.Mesh(spandrel,lovettBrickDark);
   portal.position.set(-7.8,spring,0);portal.scale.set(15.6,opening,opening);scene.add(portal);
   const top=spring+1.14*opening;
-  box(scene,0,(top+tower)/2,0,15.6,tower-top,opening*2,brick[0]);
-  box(scene,0,tower-.06,0,16.4,.44,12.5,limestone);
+  box(scene,0,(top+centerDeck)/2,0,15.6,centerDeck-top,opening*2,lovettBrickDark);
+  box(scene,0,centerDeck-.13,0,15.8,.26,12.2,lovettStone);
+  for (const x of [-7.8, 7.8]) {
+    box(scene,x,(centerDeck+tower)/2,0,.42,tower-centerDeck,12.12,lovettBrickDark);
+    box(scene,x,tower,0,.63,.17,12.24,lovettStone);
+  }
   for(const z of [-5.6,5.6]){
-    box(scene,-5.9,tower+.48,z,1.52,1.1,1.48,brick[0]);
-    box(scene,-5.9,tower+1.06,z,1.65,.22,1.6,limestone);
+    box(scene,-5.9,tower+.48,z,1.52,1.1,1.48,lovettBrickDark);
+    box(scene,-5.9,tower+1.06,z,1.65,.22,1.6,lovettStone);
   }
   // A pale barrel vault and striped inner walls sit inside the structural arch.
-  const lining = new T.CylinderGeometry(opening-.04,opening-.04,14.85,24,1,true,0,Math.PI);
+  const lining = new T.CylinderGeometry(opening-.04,opening-.04,14.85,48,12,true,0,Math.PI);
   lining.rotateZ(Math.PI/2);
-  const vault = new T.Mesh(lining,new T.MeshStandardMaterial({
-    color:0xada28f, roughness:.95, side:T.DoubleSide
-  }));
+  const vaultColors = [];
+  const vaultPoints = lining.attributes.position;
+  for (let i = 0; i < vaultPoints.count; i++) {
+    const shade = vaultShade(vaultPoints.getX(i));
+    vaultColors.push(shade, shade, shade);
+  }
+  lining.setAttribute('color', new T.Float32BufferAttribute(vaultColors, 3));
+  const vault = new T.Mesh(lining,vaultMortar);
   vault.position.y=spring;
   scene.add(vault);
+  layVaultStone(scene,spring,opening-.07);
   for(const sign of [-1,1]){
     box(scene,0,spring/2,sign*(opening-.026),14.85,spring,.07,portalLimestone);
     box(scene,0,.18,sign*(opening-.11),14.85,.31,.2,archStone);
     for(let y=.74;y<spring;y+=.69)box(scene,0,y,sign*(opening-.072),14.85,.095,.04,portalBrick);
   }
   for(const x of [-4.95,-1.65,1.65,4.95]){
-    const rib=new T.Mesh(new T.RingGeometry(opening-.18,opening+.06,24,1,0,Math.PI),ribStone);
-    rib.rotation.y=Math.PI/2;rib.position.set(x,spring,0);scene.add(rib);
-    for(const z of [-opening+.065,opening-.065])box(scene,x,spring*.5,z,.33,spring,.23,archStone);
+    archCourse(scene,x-.24,spring,opening-.27,.32,.48,22);
+    for(const z of [-opening+.13,opening-.13]) {
+      box(scene,x,spring*.5,z,.48,spring,.33,archStone);
+      box(scene,x,spring-.08,z,.53,.15,.40,carvedStone[1]);
+    }
   }
+  addPassageLanterns(scene,opening);
   const pavingGrade = elevation(0,0);
   function passagePaving(width,depth,x,z,height,finish){
     const plane=new T.PlaneGeometry(width,depth,Math.ceil(width/.8),Math.ceil(depth/.8));
@@ -254,33 +933,96 @@ function facade(scene) {
   for(let z=-2.4;z<=2.4;z+=.8)passagePaving(14.78,.022,0,z,.112,archStone);
   for(const side of [-1,1]){
     const x=side*7.8;
-    for(let k=0;k<3;k++){
-      const radius=opening+k*.19;
-      const ring=new T.Mesh(new T.RingGeometry(radius,radius+.21,40,1,0,Math.PI),
-        new T.MeshStandardMaterial({color:[0xc9ac9f,0xf0dec4,0xcfae92][k],side:T.DoubleSide}));
-      ring.rotation.y=Math.PI/2;ring.position.set(x+side*(.26-k*.07),spring,0);scene.add(ring);
-      for(const sign of [-1,1])box(scene,ring.position.x,spring/2,sign*(radius+.10),.17,spring,.21,granite);
-    }
-    for(let step=0;step<=16;step++){
-      const theta=(step+.5)*Math.PI/17, radius=opening+.44;
-      const stone=box(scene,x+side*.29,spring+Math.sin(theta)*radius,Math.cos(theta)*radius,
-        .23,.39,.62,step%3===0?limestone:archStone);
-      stone.rotation.x=theta-Math.PI/2;
+    if (side === 1) {
+      for (const [offset, width, relief, count] of [[0, .12, .28, 24], [.13, .26, .36, 32], [.4, .1, .23, 24]]) {
+        archCourse(scene, x + .08, spring, opening + offset, width, relief, count);
+        for (const sign of [-1, 1]) {
+          box(scene,x+.08+relief/2,spring/2,sign*(opening+offset+width/2),relief,spring,width,carvedStone[1]);
+        }
+      }
+      portalCarving(scene,x+.45,spring,opening+.26);
+      for (const sign of [-1, 1]) {
+        const jamb = sign * (opening + .26);
+        box(scene,x+.22,.31,jamb,.66,.62,.65,carvedStone[0]);
+        box(scene,x+.24,spring-.06,jamb,.64,.25,.62,carvedStone[2]);
+        box(scene,x+.17,2.53,sign*4.77,.32,5.06,1.74,portalLimestone);
+        for (const y of [.58, 1.28, 2.25, 2.94, 3.61, 4.29, 4.96]) {
+          box(scene,x+.337,y,sign*4.77,.025,.067,1.74,portalBrick);
+        }
+        for (const y of [.86, 1.7, 2.57, 3.26, 3.93, 4.61]) {
+          box(scene,x+.334,y,sign*4.77,.018,.021,1.74,portalMortar);
+        }
+        for (const z of [4.26, 5.27]) {
+          box(scene,x+.334,1.5,sign*z,.018,1.5,.025,portalMortar);
+        }
+      }
+      decorateSallyportSpandrel(scene,x,spring,opening);
+      box(scene,x+.18,9.3,0,.34,.22,10.02,carvedStone[2]);
+      for (const sign of [-1, 1]) {
+        box(scene,x+.18,7.19,sign*4.95,.34,4.1,.15,carvedStone[2]);
+      }
+    } else {
+      for(let k=0;k<3;k++){
+        const radius=opening+k*.19;
+        const ring=new T.Mesh(new T.RingGeometry(radius,radius+.21,40,1,0,Math.PI),
+          new T.MeshStandardMaterial({color:[0xc9ac9f,0xf0dec4,0xcfae92][k],side:T.DoubleSide}));
+        ring.rotation.y=Math.PI/2;ring.position.set(x+side*(.26-k*.07),spring,0);scene.add(ring);
+        for(const sign of [-1,1])box(scene,ring.position.x,spring/2,sign*(radius+.10),.17,spring,.21,granite);
+      }
+      for(let step=0;step<=16;step++){
+        const theta=(step+.5)*Math.PI/17, radius=opening+.44;
+        const stone=box(scene,x+side*.29,spring+Math.sin(theta)*radius,Math.cos(theta)*radius,
+          .23,.39,.62,step%3===0?limestone:archStone);
+        stone.rotation.x=theta-Math.PI/2;
+      }
     }
     for(const sign of [-1,1]){
-      box(scene,x+side*.15,2.49,sign*4.82,.22,4.98,2.32,portalLimestone);
-      for(let y=.72;y<4.9;y+=.72)box(scene,x+side*.28,y,sign*4.82,.055,.095,2.32,portalBrick);
-      box(scene,x+side*.38,3.7,sign*5.14,.17,1.64,.66,limestone);
+      if (side < 0) {
+        box(scene,x+side*.15,2.49,sign*4.82,.22,4.98,2.32,portalLimestone);
+        for(let y=.72;y<4.9;y+=.72)box(scene,x+side*.28,y,sign*4.82,.055,.095,2.32,portalBrick);
+      }
+      box(scene,x+side*.38,3.7,sign*5.14,.17,1.64,.66,lovettStone);
+      if (side === 1) {
+        box(scene,x+.48,3.7,sign*5.14,.045,1.36,.45,recess);
+        for (const [height, width, length] of [[4.17,.079,.098],[3.85,.113,.26],[3.47,.091,.24],[3.17,.124,.043]]) {
+          const relief = new T.Mesh(reliefLeaf, carvedStone[2]);
+          relief.position.set(x+.535,height,sign*5.14);
+          relief.scale.set(.071,length,width);
+          scene.add(relief);
+        }
+        for (const offset of [-.14,.14]) {
+          const fold = box(scene,x+.535,3.64,sign*5.14+offset,.077,.82,.045,carvedStone[0]);
+          fold.rotation.x = offset*.68;
+        }
+      }
       box(scene,x+side*.16,10.4,sign*5.65,.42,20.4,.34,archStone);
       arcWindowForTower(scene,x,side,sign*4.42,tower-5.2,1.04,3.05);
     }
+    if (side === 1) {
+      for (const y of [11.44, 12.02, 12.6]) {
+        box(scene,x+.17,y,0,.27,.25,5.3,portalLimestone);
+      }
+      archCourse(scene,x+.18,13.12,1.18,.16,.12,24);
+    }
     for(const z of [-2.08,-.47,.47,2.08]){
       const center = Math.abs(z)<1;
-      arcWindowForTower(scene,x,side,z,11.12,center?.92:1.06,center?3.48:2.92);
+      const height = side === 1 ? (center ? 2.52 : 2.24) : (center ? 3.48 : 2.92);
+      arcWindowForTower(scene,x,side,z,11.12,center?.92:1.06,height);
+      if (side === 1) {
+        box(scene,x+.43,12.04,z,.045,1.45,.048,carvedStone[0]);
+        for (const y of [11.65, 12.05, 12.45]) {
+          box(scene,x+.43,y,z,.045,.043,center?.69:.79,carvedStone[0]);
+        }
+      }
     }
     box(scene,x+side*.12,tower-3.65,0,.27,3.45,7.6,recess);
-    arcade(scene,side<0?-8.3:7.98,-3,tower-5.35,1.2,6,2.55,.32,limestone);
-    for(const y of [10.1,tower-5.6,tower-.65])box(scene,x+side*.16,y,0,.35,.28,12,limestone);
+    if (side === 1) {
+      balcony(scene,7.98,tower-5.35);
+      towerParapet(scene,7.98,tower);
+    } else {
+      arcade(scene,-8.3,-3,tower-5.35,1.2,6,2.55,.32,lovettStone);
+    }
+    for(const y of [10.1,tower-5.6,tower-.65])box(scene,x+side*.16,y,0,.35,.28,12,lovettStone);
   }
 }
 function batchWorld(group) {
@@ -598,17 +1340,16 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
     liftSince(scene,first,elevation(...center));
     capture?.("buildings", name, scene.children.slice(first));
   }
-  if (!releasedQuad) {
-    const first=scene.children.length;
-    facade(scene);
-    liftSince(scene,first,elevation(0,0));
-    for(const z of [-23,21])box(scene,0,elevation(0,z)-.4,z,15.1,1.5,36,brick[1]);
-    capture?.("buildings", "Lovett Hall", scene.children.slice(first));
-  }
   if (releasedQuad) {
     fallbackBuildings.add(...scene.children.slice(buildingStart));
     batchWorld(fallbackBuildings);
   }
+  // Lovett Hall belongs to the persistent scene, so the full-map swap cannot remove it.
+  const lovettStart = scene.children.length;
+  facade(scene);
+  liftSince(scene,lovettStart,elevation(0,0));
+  for(const z of [-23,21])box(scene,0,elevation(0,z)-.4,z,15.1,1.5,36,brick[1]);
+  capture?.("buildings", "Lovett Hall", scene.children.slice(lovettStart));
   const treeStart = scene.children.length;
   let seed=3427;
   const random=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;};

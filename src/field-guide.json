@@ -280,22 +280,22 @@
     },
     {
       "id": "sallyport",
-      "title": "Inside the Sallyport",
+      "title": "Sallyport from the Quad",
       "position": [
-        5.6,
-        -0.65
+        32,
+        -7
       ],
       "target": [
-        -8,
-        0
+        8,
+        5.5
       ],
-      "aimHeight": 3.7,
-      "fov": 68,
-      "note": "The deep arch frames the view through Lovett Hall. Look for the ribs overhead and the dark courses in the pale stone walls.",
+      "aimHeight": 11.1,
+      "fov": 49,
+      "note": "From the Quad, look for the pale stone arch, thin brick courses, and the open loggia above the passage.",
       "references": [
         {
           "source": "sallyport-photo",
-          "viewpoint": "Quad-side mouth of the passage, looking toward Founders’ Court",
+          "viewpoint": "Academic Quad, looking through the passage toward Founders’ Court",
           "use": "Stone rings, spring line and masonry bands"
         },
         {
