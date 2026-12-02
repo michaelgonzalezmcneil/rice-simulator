@@ -34,13 +34,15 @@
     <div class="choices"><button type="button" id="reset-look" class="menu-pill">Reset</button><button class="menu-pill primary-pill" type="submit">Done</button></div>
   </form>
   <header class="mast">
-    <div class="wordmark"><span class="symbol" aria-hidden="true"><i></i></span><div><strong>Rice Simulator</strong><small>HOUSTON, TEXAS</small></div></div>
     <div class="mast-actions"><button id="map-toggle" class="icon-button" type="button" aria-controls="guide-content" aria-expanded="false">Map</button><button id="open-menu" class="icon-button" aria-label="Main menu">☰</button><button id="help" class="icon-button" aria-label="Controls" aria-expanded="false">?</button><button id="source-open" class="icon-button source-button" type="button" aria-label="Sources &amp; credits" aria-haspopup="dialog">Sources</button></div>
   </header>
   <section class="stage" aria-label="Campus simulator">
     <div id="view"></div>
     <div id="hud" class="hud">
-      <div class="location"><span class="live-dot"></span><strong id="location">Sallyport</strong><span id="player-name" hidden></span><span id="mode">ON FOOT</span></div>
+      <div class="campus-conditions" aria-label="Rice campus time and weather">
+        <time id="play-clock"></time>
+        <a id="campus-weather" href="https://open-meteo.com/" target="_blank" rel="noopener" title="Weather by Open-Meteo">Loading weather…</a>
+      </div>
       <div id="passport-announcement" class="passport-announcement" role="status"></div>
       <div id="race-hud" class="race-hud" hidden>
         <div class="eyebrow" id="race-progress">SCOOTER LOOP</div>
@@ -85,9 +87,22 @@
       <button id="arrival-reference" class="quiet-button" type="button" aria-haspopup="dialog">Architecture sources</button>
     </section>
   </section>
+  <section id="campus-chat" class="campus-chat" aria-label="Campus Chat">
+    <button id="chat-toggle" type="button" aria-expanded="false" aria-controls="chat-panel">Campus Chat <kbd>Enter</kbd></button>
+    <div id="chat-panel" hidden>
+      <header><strong>Campus Chat</strong><button id="chat-close" type="button">Close</button></header>
+      <p id="chat-scope">Shared across tabs in this browser.</p>
+      <div id="chat-log" role="log" aria-label="Campus messages" tabindex="0"></div>
+      <form id="chat-form">
+        <input id="chat-message" aria-label="Message" aria-describedby="chat-scope" placeholder="Write a message" maxlength="240" autocomplete="off" required>
+        <button type="submit">Send</button>
+      </form>
+    </div>
+  </section>
   <aside class="guide" aria-label="Campus guide">
     <div id="guide-content">
       <div class="guide-top"><span class="eyebrow">CAMPUS MAP</span><button id="map-scale" type="button">Whole campus</button></div>
+      <div class="location"><strong id="location">Sallyport</strong><span id="player-name" hidden></span><span id="mode">ON FOOT</span></div>
       <canvas id="map" width="560" height="360" role="img" aria-label="Campus map showing your position and residential colleges" aria-describedby="map-legend"></canvas>
       <div id="map-legend" class="map-legend"><span><i class="map-key stamped" aria-hidden="true">✓</i> Stamped</span><span><i class="map-key unvisited" aria-hidden="true"></i> Unvisited</span></div>
       <div id="map-college-info" class="map-college-info" role="status"></div>

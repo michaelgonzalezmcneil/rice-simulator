@@ -84,6 +84,7 @@ export function campusSky(scene, renderer) {
   sky.renderOrder=-1;
   scene.add(sky);
   const localTime=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+  const clocks=document.querySelectorAll('#campus-clock, #play-clock');
   const nightSky=new T.Color(0x19244f), daySky=new T.Color(0x68b6ed);
   const nightHaze=new T.Color(0x35436a), dayHaze=new T.Color(0xc6dce9), sunset=new T.Color(0xd59988);
   let lastMinute=-1;
@@ -102,7 +103,11 @@ export function campusSky(scene, renderer) {
     scene.fog.color.copy(uniforms.horizon.value);
     ambient.intensity=.82+light*.95;sun.intensity=.38+light*1.7+glow*.5;
     sun.color.set(0xc7d4ff).lerp(new T.Color(0xffebc6),light).lerp(sunset,glow);
-    document.getElementById('campus-clock').textContent=localTime.format(now);
+    const time=localTime.format(now);
+    for(const clock of clocks){
+      clock.textContent=time;
+      clock.dateTime=now.toISOString();
+    }
   }
   return {sky,update};
 }

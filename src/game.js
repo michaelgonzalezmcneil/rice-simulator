@@ -1,3 +1,4 @@
+import { installCampusChat, updateCampusWeather } from './campus-hud.js';
 import * as T from 'three';
 import { destinations } from './campus-places.js';
 import { installPassport } from './passport.js';
@@ -266,13 +267,18 @@ function run(quad) {
   const portraitLight=new T.PointLight(0xffedd8,14,7,2);
   portraitLight.position.set(48.4,elevation(46,0)+3,1.8);scene.add(portraitLight);
   const restoreLook=characterEditor(player,()=>setScreen('title'));
+  const chat=installCampusChat($, clearInput, focusScene);
   function setScreen(next){
     if(screen==='play' && next!=='play')menuSince=performance.now();
     if(next==='play' && race==='running')started+=performance.now()-menuSince;
     screen=next;app.dataset.screen=next;
     clearInput();closeOverlays();
     $('title-menu').hidden=next!=='title';$('character').hidden=next!=='character';
-    if(next!=='play')fieldGuide.closeWalk();
+    if(next==='play')updateCampusWeather($('campus-weather'));
+    else {
+      fieldGuide.closeWalk();
+      chat.close(false);
+    }
     if(next==='character')restoreLook();
     renderer.domElement.tabIndex=next==='play'?0:-1;
     resize();
@@ -289,7 +295,20 @@ function run(quad) {
       if(screen==='character'&&event.code==='Escape'){restoreLook();setScreen('title');}
       return;
     }
-    if(passportDialog.open || fieldGuide.sourcesOpen || event.target.closest?.('select,input'))return;
+    if(passportDialog.open || fieldGuide.sourcesOpen || event.defaultPrevented)return;
+    if(event.code==='Escape' && chat.open){
+      event.preventDefault();
+      chat.close();
+      return;
+    }
+    if(event.key==='Enter' && !event.repeat && !event.isComposing &&
+      !event.ctrlKey && !event.metaKey && !event.altKey &&
+      !event.target.closest?.('button,a,select,input,[contenteditable],#campus-chat')){
+      event.preventDefault();
+      chat.show();
+      return;
+    }
+    if(event.target.closest?.('select,input,#campus-chat'))return;
     if(event.ctrlKey||event.metaKey||event.altKey||!allowed.test(event.code))return;
     if(event.code==='Space'&&event.target.closest?.('button'))return;
     event.preventDefault();keys.add(event.code);
