@@ -187,6 +187,7 @@ kbd{display:inline-block;border:1px solid #a4b3b6;border-radius:4px;padding:1px 
 .source-meta,.reference-photo figcaption{color:var(--muted);font-size:12px}
 .source-category{color:var(--accent);font-size:12px;font-weight:700}
 .source-content a{color:var(--paper);text-underline-offset:3px}
+.source-dataset{display:flex;align-items:center;min-height:44px;font-weight:650}
 .reference-photo{margin:10px 0 14px}
 .reference-photo img{display:block;max-width:100%;max-height:34dvh;object-fit:contain;border-radius:6px}
 .reference-photo figcaption{margin-top:6px}
