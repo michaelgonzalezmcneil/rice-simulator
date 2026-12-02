@@ -8,7 +8,7 @@ Plain JavaScript and Three.js handle rendering, movement, and the scooter trial.
 
 [Play Rice Simulator](https://ricesimulator.com/).
 
-[Download the public Rice Open Campus Map dataset](https://huggingface.co/datasets/michaelmcneil/ricesimulator) for 3D building, terrain, and vegetation assets.
+[Download the public Rice Open Campus Map dataset](https://huggingface.co/datasets/michaelmcneil/rice-open-campus-map-public) for 3D building, terrain, and vegetation assets.
 
 ```sh
 python3 tools/serve.py
@@ -58,10 +58,13 @@ npm run build
 python3 tools/serve.py
 ```
 
-The build reads the Academic Quad terrain and path patches, Lovett Hall, and Fondren Library GLBs from the Hugging Face map export in `release/`. For a clean checkout, either generate a local release using the export steps below or fetch a specific version of the private dataset:
+The build reads the Academic Quad terrain and path patches, Lovett Hall, and Fondren Library GLBs from the Hugging Face map export in `release/`. To reproduce the deployed map assets, download the pinned public release:
 
 ```sh
-hf download michaelmcneil/rice-open-campus-map --repo-type dataset --revision YOUR_DATASET_COMMIT_SHA --local-dir release
+hf download michaelmcneil/rice-open-campus-map-public \
+  --repo-type dataset --revision 196f2a7014b8010f9cd77d9a1976a71138b96c91 \
+  --include metadata/frame.json metadata/buildings.json 'ground/patches/academic-quad-*.glb' \
+  buildings/lovett-hall.glb buildings/b029-fondren-library.glb --local-dir release
 ```
 
 Set `RICE_MAP_RELEASE` to use an export in another directory. The build embeds the four GLBs alongside the JavaScript and CSS in `index.html`, so the browser needs no Hugging Face credentials. The rest of campus uses the existing simulator geometry. GitHub Pages serves the bundled file from the root of the `main` branch. After changing the source, rebuild and commit the updated `index.html` with your changes to publish them. Timing and personal bests run in the browser.
