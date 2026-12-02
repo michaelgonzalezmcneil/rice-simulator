@@ -15,12 +15,18 @@
 <main class="app" data-screen="title" inert>
   <section id="title-menu" class="title-menu" aria-labelledby="game-title">
     <div class="title-actions">
-      <h1 id="game-title">Rice University</h1>
+      <h1 id="game-title">Rice<br>Simulator</h1>
       <button class="menu-pill primary-pill" id="play">Play</button>
-      <button class="menu-pill" id="customize">Customize character</button>
-      <a class="menu-pill" href="https://stanfordsimulator.com/world/">Explore the world</a>
-      <a id="campus-preview-open" class="menu-pill" href="https://huggingface.co/datasets/michaelmcneil/rice-open-campus-map-public/blob/main/preview/rice-campus.glb">View 3D campus map</a>
-      <a class="menu-pill" href="https://huggingface.co/datasets/michaelmcneil/rice-open-campus-map-public">Download campus map dataset</a>
+      <button class="menu-pill" id="customize">Customize Character</button>
+      <button class="menu-pill" id="title-explore" type="button">Explore the World</button>
+      <details class="title-resources">
+        <summary>Campus resources</summary>
+        <div>
+          <a id="campus-preview-open" href="https://huggingface.co/datasets/michaelmcneil/rice-open-campus-map-public/blob/main/preview/rice-campus.glb">3D campus map</a>
+          <button id="title-credits" type="button">Sources &amp; credits</button>
+          <a href="https://stanfordsimulator.com/world/">Explore other campuses</a>
+        </div>
+      </details>
     </div>
     <div class="scene-caption">Lovett Hall <span>· Houston, Texas</span></div>
     <time id="campus-clock"></time>
@@ -36,11 +42,15 @@
     <div class="choices"><button type="button" id="reset-look" class="menu-pill">Reset</button><button class="menu-pill primary-pill" type="submit">Done</button></div>
   </form>
   <header class="mast">
-    <div class="mast-actions"><button id="map-toggle" class="icon-button" type="button" aria-controls="guide-content" aria-expanded="false">Map</button><button id="open-menu" class="icon-button" aria-label="Main menu">☰</button><button id="help" class="icon-button" aria-label="Controls" aria-expanded="false">?</button><button id="source-open" class="icon-button source-button" type="button" aria-label="Sources &amp; credits" aria-haspopup="dialog">Sources</button></div>
+    <div class="mast-actions"><button id="map-toggle" class="icon-button" type="button" aria-controls="guide-content" aria-expanded="false">Field guide</button><button id="open-menu" class="icon-button" aria-label="Main menu">☰</button><button id="help" class="icon-button" aria-label="Controls" aria-expanded="false">?</button><button id="source-open" class="icon-button source-button" type="button" aria-label="Sources &amp; credits" aria-haspopup="dialog">Sources</button></div>
   </header>
   <section class="stage" aria-label="Campus simulator">
     <div id="view"></div>
     <div id="hud" class="hud">
+      <button id="compass-open" class="compass-dial" type="button" aria-label="Open whole campus map" aria-controls="guide-content" aria-expanded="false">
+        <canvas id="compass" width="280" height="280" aria-hidden="true"></canvas>
+        <span id="compass-north" aria-hidden="true">N</span>
+      </button>
       <div class="campus-conditions" aria-label="Rice campus time and weather">
         <time id="play-clock"></time>
         <a id="campus-weather" href="https://open-meteo.com/" target="_blank" rel="noopener" title="Weather by Open-Meteo">Loading weather…</a>
@@ -57,6 +67,7 @@
       <strong>Controls</strong>
       <p class="touch-help">Hold the arrows to move or steer. Drag the scene to look around. Tap Scooter when nearby, or choose Scooter loop to mount at the start.</p>
       <dl><dt>Move / steer</dt><dd>W A S D or ↑ ← ↓ →</dd><dt>Look around</dt><dd>Drag the scene</dd><dt>Sprint / brake</dt><dd>Shift / Space</dd><dt>Mount / dismount</dt><dd>E</dd><dt>Start / retry scooter loop</dt><dd>R</dd><dt>Return to Sallyport</dt><dd>Esc</dd></dl>
+      <button id="ambience" class="quiet-button" type="button" aria-pressed="false">Campus ambience</button>
     </div>
     <div id="touch" class="touch">
       <div class="dpad"><button data-key="ArrowUp" aria-label="Forward">↑</button><button data-key="ArrowLeft" aria-label="Left">←</button><button data-key="ArrowDown" aria-label="Back">↓</button><button data-key="ArrowRight" aria-label="Right">→</button></div>
@@ -103,7 +114,7 @@
   </section>
   <aside class="guide" aria-label="Campus guide">
     <div id="guide-content">
-      <div class="guide-top"><span class="eyebrow">CAMPUS MAP</span><button id="map-scale" type="button">Whole campus</button></div>
+      <div class="guide-top"><span class="eyebrow">CAMPUS MAP</span><button id="map-scale" type="button">Whole campus</button><button id="map-close" class="quiet-button" type="button">Close</button></div>
       <div class="location"><strong id="location">Sallyport</strong><span id="player-name" hidden></span><span id="mode">ON FOOT</span></div>
       <canvas id="map" width="560" height="360" role="img" aria-label="Campus map showing your position and residential colleges" aria-describedby="map-legend"></canvas>
       <div id="map-legend" class="map-legend"><span><i class="map-key stamped" aria-hidden="true">✓</i> Stamped</span><span><i class="map-key unvisited" aria-hidden="true"></i> Unvisited</span></div>

@@ -80,6 +80,28 @@ function patch(parent, outline, offset, material) {
   parent.add(mesh);
 }
 
+// A flush course follows the existing edges of the ceremonial walk.
+// Join each strip with a shared inset corner so seams follow the mapped bend.
+export function addCeremonialEdging(parent, paving) {
+  const edgeWidth = .23;
+  const points = axis.map(([x,z]) => new T.Vector2(x,z));
+  const inward = (a,b) => new T.Vector2(a.y-b.y, b.x-a.x).normalize();
+  const inner = points.map((point,i) => {
+    const previous = points[(i+points.length-1)%points.length];
+    const next = points[(i+1)%points.length];
+    const before = inward(previous,point), after = inward(point,next);
+    const bisector = before.clone().add(after).normalize();
+    return point.clone().addScaledVector(bisector, edgeWidth / bisector.dot(after));
+  });
+  for (const [i,a] of points.entries()) {
+    const j = (i+1)%points.length;
+    // The wider brick-and-stone treatment belongs to the Lovett end of the Quad.
+    const kind = Math.max(a.x,points[j].x) <= 77 ? 'brick' : 'stone';
+    patch(parent,[a,points[j],inner[j],inner[i]].map(point=>point.toArray()),.209,paving.finish(kind));
+    paving.project(parent.children.at(-1).geometry,kind);
+  }
+}
+
 export function addQuadLandscape(parent, box) {
   // Follow the mapped ceremonial axis and the curved edges seen in the 2024 gallery.
   patch(parent, axis, .205, limestonePaving);

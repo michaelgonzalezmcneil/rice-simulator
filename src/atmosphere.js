@@ -12,9 +12,9 @@ export function solarElevation(now){
 
 export function campusSky(scene, renderer) {
   const horizon = new T.Color(0x5a6489);
-  scene.fog = new T.FogExp2(horizon, .0041);
+  scene.fog = new T.FogExp2(horizon, .0032);
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.04;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -85,8 +85,8 @@ export function campusSky(scene, renderer) {
   scene.add(sky);
   const localTime=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
   const clocks=document.querySelectorAll('#campus-clock, #play-clock');
-  const nightSky=new T.Color(0x19244f), daySky=new T.Color(0x68b6ed);
-  const nightHaze=new T.Color(0x35436a), dayHaze=new T.Color(0xc6dce9), sunset=new T.Color(0xd59988);
+  const nightSky=new T.Color(0x19244f), daySky=new T.Color(0x82afcb);
+  const nightHaze=new T.Color(0x35436a), dayHaze=new T.Color(0xc3d1cc), sunset=new T.Color(0xd59988);
   let lastMinute=-1;
   function update(now){
     const minute=Math.floor(now.getTime()/60000);
@@ -101,7 +101,7 @@ export function campusSky(scene, renderer) {
     uniforms.horizon.value.copy(nightHaze).lerp(dayHaze,light).lerp(sunset,glow*.76);
     uniforms.cloudColor.value.set(0x909ac5).lerp(new T.Color(0xfff5de),light);
     scene.fog.color.copy(uniforms.horizon.value);
-    ambient.intensity=.82+light*.95;sun.intensity=.38+light*1.7+glow*.5;
+    ambient.intensity=.82+light*.95;sun.intensity=.38+light*1.4+glow*.5;
     sun.color.set(0xc7d4ff).lerp(new T.Color(0xffebc6),light).lerp(sunset,glow);
     const time=localTime.format(now);
     for(const clock of clocks){

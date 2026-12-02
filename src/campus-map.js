@@ -2,8 +2,7 @@ import campus from './campus.json';
 import { stadiumPoint } from './stadium-layout.js';
 import { destinations } from './campus-places.js';
 
-export function campusMap(canvas,route,onCollege) {
-  const ctx=canvas.getContext('2d');
+export function campusAtlas(route) {
   const points=campus.boundary;
   const minX=Math.min(...points.map(p=>p[0]))-40, maxX=Math.max(...points.map(p=>p[0]))+40;
   const minZ=Math.min(...points.map(p=>p[1]))-40, maxZ=Math.max(...points.map(p=>p[1]))+40;
@@ -30,6 +29,97 @@ export function campusMap(canvas,route,onCollege) {
   const stadiumWalk = [[114,70],[70,70],[70,28.5],[41,28.5]].map(([u,v])=>stadiumPoint(u,v));
   ink.beginPath();trace(stadiumWalk);ink.strokeStyle='#fff6dd';ink.lineWidth=4;ink.stroke();
   ink.beginPath();trace(route);ink.setLineDash([6,4]);ink.strokeStyle='#60874a';ink.lineWidth=2;ink.stroke();
+  return {atlas,minX,maxX,minZ,maxZ};
+}
+
+function drawPlayer(ctx, x, z, heading) {
+  ctx.save();
+  ctx.translate(x, z);
+  ctx.rotate(heading);
+  ctx.fillStyle = '#173858';
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(11, 0);
+  ctx.lineTo(-8, -7);
+  ctx.lineTo(-4, 0);
+  ctx.lineTo(-8, 7);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawScooter(ctx, x, z, size = 1) {
+  ctx.save();
+  ctx.translate(x, z);
+  ctx.scale(size, size);
+  ctx.fillStyle = '#fffdf2';
+  ctx.strokeStyle = '#173858';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, 18, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-9, 4);
+  ctx.lineTo(4, 4);
+  ctx.lineTo(8, -9);
+  ctx.lineTo(12, -9);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-6, 8);
+  ctx.arc(-9, 8, 3, 0, Math.PI * 2);
+  ctx.moveTo(12, 8);
+  ctx.arc(9, 8, 3, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+export function campusCompass(canvas, northMarker, { atlas, minX, minZ }) {
+  const ctx = canvas.getContext('2d');
+  const center = canvas.width / 2;
+  const scale = 3.6;
+  // The original campus projection rotates geographic north into this X/Z vector.
+  const north = Math.atan2(-0.88, -0.475);
+  return (x, z, heading, parked) => {
+    const rotation = -Math.PI / 2 - heading;
+    const northOnScreen = north + rotation;
+    const rim = 39;
+    northMarker.style.left = `${50 + Math.cos(northOnScreen) * rim}%`;
+    northMarker.style.top = `${50 + Math.sin(northOnScreen) * rim}%`;
+    ctx.fillStyle = '#d0d5ce';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.translate(center, center);
+    ctx.rotate(rotation);
+    ctx.scale(scale, scale);
+    ctx.drawImage(atlas, minX - x, minZ - z);
+    ctx.restore();
+
+    if (parked) {
+      const dx = (parked.x - x) * scale;
+      const dz = (parked.y - z) * scale;
+      // Clamp distant scooters inside the rim while preserving their bearing.
+      const reach = Math.min(1, canvas.width * 0.35 / Math.hypot(dx, dz));
+      const cos = Math.cos(rotation);
+      const sin = Math.sin(rotation);
+      drawScooter(ctx, center + (dx * cos - dz * sin) * reach, center + (dx * sin + dz * cos) * reach);
+    }
+
+    ctx.save();
+    ctx.translate(center, center);
+    ctx.scale(3, 3);
+    drawPlayer(ctx, 0, 0, -Math.PI / 2);
+    ctx.restore();
+  };
+}
+
+export function campusMap(canvas,{atlas,minX,maxX,minZ,maxZ},onCollege) {
+  const ctx=canvas.getContext('2d');
   const collegeMarkers=[];
   function collegeAt(event){
     const rect=canvas.getBoundingClientRect();

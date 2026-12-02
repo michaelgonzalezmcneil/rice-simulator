@@ -1,4 +1,5 @@
 import { treeTileKey } from './tree-tile-grid.mjs';
+import { liveOakPrototype } from './live-oak.js';
 import * as T from 'three';
 import campus from './campus.json';
 import { inside, blocked, polygonIndex } from './geography.js';
@@ -6,7 +7,7 @@ import { Grid } from './vendor/campus-toolkit/grid.js';
 import landmarks from './landmarks.json';
 import { destinations, isMcMurtryCommons } from './campus-places.js';
 import { addCollegeArchitecture, addDuncanCommons, addMcMurtryCommons } from './college-architecture.js';
-import { addDuncanPool, addQuadLandscape, onQuadLandscape } from './quad-landscape.js';
+import { addCeremonialEdging, addDuncanPool, addQuadLandscape, onQuadLandscape } from './quad-landscape.js';
 import { elevation, terrainMesh } from './terrain.js';
 import { stadiumBowlFootprint, stadiumHeight, withinStadiumBowl } from './stadium-layout.js';
 import { addRiceStadium } from './stadium.js';
@@ -83,11 +84,21 @@ function surface(parent, polygon, mat, height=0, y=0, holes=[]) {
   const mesh = new T.Mesh(geometry,mat);
   mesh.position.y=y; parent.add(mesh); return mesh;
 }
-function walkway(a,b,width,offset) {
+function walkway(a,b,width,offset,edgeTones) {
   const dx=b[0]-a[0], dz=b[1]-a[1];
   const length=Math.hypot(dx,dz);
   if(length<.01)return null;
-  const geometry=new T.PlaneGeometry(length+width*.63,width,Math.ceil(length/2.5),Math.ceil(width/2));
+  const geometry=new T.PlaneGeometry(length+width*.63,width,Math.ceil(length/2.5),edgeTones ? edgeTones.length-1 : Math.ceil(width/2));
+  if (edgeTones) {
+    const position = geometry.attributes.position, uv = geometry.attributes.uv;
+    const colors = [];
+    for (let i=0; i<position.count; i++) {
+      const [across,tone] = edgeTones[Math.round(uv.getY(i)*(edgeTones.length-1))];
+      position.setY(i,(across-.5)*width);
+      colors.push(tone,tone,tone);
+    }
+    geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  }
   geometry.rotateX(-Math.PI/2);
   geometry.rotateY(-Math.atan2(dz,dx));
   geometry.translate((a[0]+b[0])/2,0,(a[1]+b[1])/2);
@@ -379,7 +390,7 @@ export function nearQuad(mesh) {
   return new T.Box3().setFromObject(mesh).intersectsBox(quadBounds);
 }
 
-export function createWorld(parent, capture, releasedQuad = false, releasedCrowns) {
+export function createWorld(parent, capture, releasedQuad = false, releasedCrowns, routePaving) {
   const scene = new T.Group();
   parent.add(scene);
   box(scene,820,-9,-160,3500,1,2500,backdrop);
@@ -407,8 +418,10 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
   const pavement = {asphalt:material(0x60626a), concrete:material(0xcac5b8),
     paving_stones:material(0xb2856c), wood:material(0x9c846a), gravel:material(0xb7ab91),
     grass:material(0x839b64), sand};
+  const ribbon = releasedQuad && routePaving?.finish('ribbon');
+  const edgeTones = [[0,.78],[.034,.86],[.06,1],[.94,1],[.966,.86],[1,.78]];
   function pave(a,b,width,offset,finish=sand){
-    const geometry=walkway(a,b,width,offset);
+    const geometry=walkway(a,b,width,offset,finish === ribbon ? edgeTones : undefined);
     if(!geometry)return;
     const points=geometry.attributes.position,last=points.count-1;
     const row=geometry.parameters.widthSegments;
@@ -433,6 +446,7 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
     for (const { geometries, finish } of pathTiles.values()) {
       const paving = mergeGeometries(geometries);
       paving.computeVertexNormals();
+      if (finish === ribbon) routePaving.project(paving,'ribbon');
       const mesh = new T.Mesh(paving, finish);
       mesh.receiveShadow = true;
       if (!skipQuad || !nearQuad(mesh)) target.add(mesh);
@@ -449,8 +463,9 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
     const replaced = scene.children.slice(furnishingStart).filter(nearQuad);
     for (const mesh of replaced) scene.remove(mesh);
     fallbackPaving.add(...scene.children.slice(furnishingStart));
-    for (let i=1;i<route.length;i++) pave(route[i-1],route[i],3.05,.074);
+    for (let i=1;i<route.length;i++) pave(route[i-1],route[i],3.05,.074,ribbon || sand);
     addPaving(false);
+    if (routePaving) addCeremonialEdging(parent,routePaving);
   }
   capture?.("paths", "Roads, paths and public-space details",
     [...parent.children.slice(pathStart), ...scene.children.slice(furnishingStart)]);
@@ -639,6 +654,14 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
   }
   const branchGeometry=new T.CylinderGeometry(.65,1,1,8);
   const fallbackTrees = new Map();
+  const liveOaks = routePaving ? [0,1,2].map(variant => {
+    const tree = liveOakPrototype(variant);
+    const bounds = new T.Box3().setFromObject(tree);
+    tree.traverse(mesh => {
+      if (mesh.isMesh) mesh.receiveShadow = mesh.castShadow = true;
+    });
+    return {tree,size:bounds.getSize(new T.Vector3()),top:bounds.max.y};
+  }) : null;
   for(const [x,z,height,rx,rz] of crowns){
     let treeParent = scene;
     if (releasedCrowns) {
@@ -652,6 +675,19 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
       treeParent = fallbackTrees.get(key);
     }
     const base=elevation(x,z), trunkHeight=height*.43;
+    if (liveOaks && height >= 9 && rx >= 5 && rz >= 5 && Math.abs(z) < 49
+        && ((x > -75 && x < 6) || (x > 148 && x < 208))) {
+      const variant = Math.abs(Math.round(x*13+z*7)) % liveOaks.length;
+      const {tree,size,top} = liveOaks[variant];
+      for (const part of tree.children) {
+        const oak = part.clone();
+        oak.position.set(x,base,z);
+        oak.rotation.y = variant*1.93;
+        oak.scale.set(2*rx/size.x,height/top,2*rz/size.z);
+        treeParent.add(oak);
+      }
+      continue;
+    }
     const trunk=new T.Mesh(branchGeometry,bark);
     trunk.position.set(x,base+trunkHeight*.5,z);
     trunk.scale.set(height*.025,trunkHeight,height*.025);treeParent.add(trunk);

@@ -181,7 +181,7 @@ export function installFieldGuide(goToViewpoint, focusScene, orientToward) {
     showArrival();
     focusScene();
   };
-  $('source-open').onclick = () => showSources();
+  for (const id of ['source-open','title-credits']) $(id).onclick = () => showSources();
 
   return {
     get stop() { return walk.hidden ? undefined : guide.quad[index]; },

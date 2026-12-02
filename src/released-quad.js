@@ -1,3 +1,4 @@
+import { finishReleasedPaths } from './route-paving.js';
 import { Group, Matrix4 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import terrain from 'rice-quad:terrain';
@@ -33,17 +34,18 @@ function addLayer(group, scene) {
   group.add(scene);
 }
 
-export async function loadReleasedQuad() {
+export async function loadReleasedQuad(paving) {
   const loader = new GLTFLoader();
   const layers = await Promise.all([terrain, paths, lovett, fondren].map(bytes =>
     loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '')
   ));
   const quad = releaseGroup('Rice Open Campus Map · Academic Quad');
   for (const { scene } of layers) addLayer(quad, scene);
+  finishReleasedPaths(layers[1].scene, paving);
   return quad;
 }
 
-export async function loadReleasedCampus() {
+export async function loadReleasedCampus(paving) {
   const response = await fetch(`./campus-models.glbpack.gz?v=${encodeURIComponent(campus.archiveHash)}`, {
     integrity: `sha256-${campus.archiveHash}`
   });
@@ -59,6 +61,8 @@ export async function loadReleasedCampus() {
     if (length < 12 || offset + length > bytes.byteLength) throw new Error('Invalid campus model length');
     const { scene } = await loader.parseAsync(bytes.slice(offset, offset + length), '');
     addLayer(group, scene);
+    // The second model is the ground bundle, including the Quad paths.
+    if (index === 1) finishReleasedPaths(scene, paving);
     offset += length;
     // Yield between batches so the first playable scene stays responsive.
     if ((index + 1) % 8 === 0) await new Promise(resolve => setTimeout(resolve, 0));

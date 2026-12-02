@@ -1,3 +1,5 @@
+import { installAmbience } from './ambience.js';
+import { createRoutePaving } from './route-paving.js';
 import { installCampusChat, updateCampusWeather } from './campus-hud.js';
 import * as T from 'three';
 import { destinations } from './campus-places.js';
@@ -8,7 +10,7 @@ import { campusSky, solarElevation } from './atmosphere.js';
 import { avatar } from './avatar.js';
 import { scooter, box, createWorld, route, spawn } from './world.js';
 import { blocked, placeName } from './geography.js';
-import { campusMap } from './campus-map.js';
+import { campusAtlas, campusCompass, campusMap } from './campus-map.js';
 import { elevation } from './terrain.js';
 import { loadReleasedCampus, loadReleasedQuad, releasedCrowns } from './released-quad.js';
 import { streamReleasedTrees } from './released-trees.js';
@@ -46,7 +48,8 @@ requestAnimationFrame(() => {
     loading.dataset.stage = 'scene';
     requestAnimationFrame(async () => {
       try {
-        run(await loadReleasedQuad());
+        const paving = createRoutePaving(renderer);
+        run(await loadReleasedQuad(paving), paving);
         app.inert = false;
         loading.dataset.stage = 'ready';
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) loading.remove();
@@ -58,16 +61,16 @@ requestAnimationFrame(() => {
   });
 });
 
-function run(quad) {
+function run(quad, paving) {
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(57,1,.12,480);
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches ? 1.25 : 1.5));
   $('view').append(renderer.domElement);
   renderer.domElement.tabIndex=0;
   renderer.domElement.setAttribute('aria-label','3D campus. Use W A S D or arrow keys to move.');
   const {sky,update:updateSky}=campusSky(scene,renderer);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const {updateLamps, groundHeight: pathHeight, fallbackLayers, fallbackTrees} = createWorld(scene, undefined, true, releasedCrowns);
+  const {updateLamps, groundHeight: pathHeight, fallbackLayers, fallbackTrees} = createWorld(scene, undefined, true, releasedCrowns, paving);
   const groundHeight = (x,z) => stadiumHeight(x,z) ?? pathHeight(x,z);
   scene.add(quad);
   const updateTrees = streamReleasedTrees(scene, fallbackTrees);
@@ -79,7 +82,7 @@ function run(quad) {
   const ink=shadowCanvas.getContext('2d'),fade=ink.createRadialGradient(32,32,1,32,32,32);
   fade.addColorStop(0,'rgba(29,30,42,.42)');fade.addColorStop(.52,'rgba(29,30,42,.23)');fade.addColorStop(1,'rgba(29,30,42,0)');
   ink.fillStyle=fade;ink.fillRect(0,0,64,64);
-  const blob=new T.Mesh(new T.PlaneGeometry(.72,.56),new T.MeshBasicMaterial({
+  const blob=new T.Mesh(new T.PlaneGeometry(1.18,.91),new T.MeshBasicMaterial({
     map:new T.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2
   }));
   blob.rotation.x=-Math.PI/2;scene.add(blob);
@@ -94,12 +97,12 @@ function run(quad) {
     const previous=route[i];
     group.position.set(x,elevation(x,z),z);
     group.rotation.y=-Math.atan2(z-previous[1],x-previous[0]);
-    const mat=new T.MeshBasicMaterial({color:0xd5f886});
+    const mat=new T.MeshBasicMaterial({color:0xe7cf9d});
     for(const side of [-1,1]) box(group,0,1.8,side*gateHalfWidth,.19,3.6,gatePostWidth,mat);
     box(group,0,3.54,0,.19,.2,gateHalfWidth*2,mat);
     const label=document.createElement('canvas');label.width=256;label.height=64;
-    const ink=label.getContext('2d');ink.fillStyle='#203a43';ink.fillRect(0,0,256,64);
-    ink.fillStyle='#e4ffb0';ink.textAlign='center';ink.font='bold 34px system-ui';
+    const ink=label.getContext('2d');ink.fillStyle='#14283e';ink.fillRect(0,0,256,64);
+    ink.fillStyle='#f7efdc';ink.textAlign='center';ink.font='bold 34px system-ui';
     ink.fillText(i===route.length-2?'FINISH':`GATE ${i+1}`,128,44);
     const texture=new T.CanvasTexture(label);texture.colorSpace=T.SRGBColorSpace;
     const name=new T.Sprite(new T.SpriteMaterial({map:texture}));name.scale.set(3.6,.9,1);name.position.y=4.25;group.add(name);
@@ -118,7 +121,9 @@ function run(quad) {
   scene.add(marker);
 
   const keys=new Set(), touchKeys=new Map(), pos=new T.Vector2(...spawn);
-  const paintMap=campusMap($('map'),route,college=>{
+  const atlas = campusAtlas(route);
+  const paintCompass = campusCompass($('compass'),$('compass-north'),atlas);
+  const paintMap=campusMap($('map'),atlas,college=>{
     if (college.visited) $('map-college-info').textContent = `${college.name} · Stamped`;
     else setWaypoint(college);
   });
@@ -180,8 +185,19 @@ function run(quad) {
   const mapToggle=$('map-toggle');
   function setMapOpen(open) {
     mapToggle.setAttribute('aria-expanded',String(open));
+    $('compass-open').setAttribute('aria-expanded',String(open));
+    if(open){setHelpOpen(false);drawMap();}
   }
   mapToggle.onclick=()=>setMapOpen(mapToggle.getAttribute('aria-expanded')==='false');
+  $('compass-open').onclick=()=>{
+    setMapOpen(true);
+    setMapScale(true);
+    $('map-close').focus();
+  };
+  $('map-close').onclick=()=>{
+    setMapOpen(false);
+    $('compass-open').focus();
+  };
   function setHelpOpen(open) {
     $('controls').hidden=!open;
     $('help').setAttribute('aria-expanded',String(open));
@@ -264,7 +280,11 @@ function run(quad) {
     directory.value='';
   };
   $('start-race').onclick=startRace;
-  $('help').onclick=()=>setHelpOpen($('controls').hidden);
+  $('help').onclick=()=>{
+    setMapOpen(false);
+    setHelpOpen($('controls').hidden);
+  };
+  installAmbience($('ambience'));
   $('touch-scooter').onclick=()=>{fieldGuide.exitPhotoView();toggleScooter();};
   let screen='title',menuSince=performance.now();
   const portraitLight=new T.PointLight(0xffedd8,14,7,2);
@@ -289,7 +309,19 @@ function run(quad) {
     else if(next==='title')$('play').focus({preventScroll:true});
     else $('character-title').focus({preventScroll:true});
   }
+  const resources = document.querySelector('.title-resources');
+  for (const id of ['source-dialog','campus-preview']) {
+    $(id).addEventListener('close',() => {
+      if (screen !== 'title' || !resources.open) return;
+      resources.open = false;
+      resources.querySelector('summary').focus();
+    });
+  }
   $('play').onclick=()=>setScreen('play');
+  $('title-explore').onclick=()=>{
+    setScreen('play');
+    $('compass-open').click();
+  };
   $('customize').onclick=()=>setScreen('character');
   $('open-menu').onclick=()=>setScreen('title');
   const allowed = /^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space|Key[ER]|Escape)$/;
@@ -318,7 +350,11 @@ function run(quad) {
     if(event.repeat)return;
     if(event.code==='KeyE'){fieldGuide.exitPhotoView();toggleScooter();}
     if(event.code==='KeyR')startRace();
-    if(event.code==='Escape')goHome();
+    if(event.code==='Escape') {
+      if(mapToggle.getAttribute('aria-expanded')==='true') $('map-close').click();
+      else if(!$('controls').hidden) { setHelpOpen(false); $('help').focus(); }
+      else goHome();
+    }
   });
   window.addEventListener('keyup',event=>keys.delete(event.code));
   function clearInput() { keys.clear();touchKeys.clear();dragStart=undefined; }
@@ -483,8 +519,8 @@ function run(quad) {
         camera.lookAt(46,ground+.99,0);updateLamps(46,0,daylight);
       }else{
         const drift=reduceMotion?0:Math.sin(now*.000047)*4;
-        camera.position.set(-68,34,34+drift);
-        camera.lookAt(28,23,-9);updateLamps(-7,0,daylight);
+        camera.position.set(camera.aspect<1?-87:-68,22,-33+drift);
+        camera.lookAt(8,11,camera.aspect<1?-3:-7);updateLamps(-7,0,daylight);
       }
       sky.position.copy(camera.position);renderer.render(scene,camera);return;
     }
@@ -542,16 +578,20 @@ function run(quad) {
     }
     if(now-lastMap>50){
       passport.recordVisit(pos.x,pos.y);
-      fieldGuide.update(pos.x,pos.y);drawMap();lastMap=now;
+      fieldGuide.update(pos.x,pos.y);
+      const viewHeading = photo ? Math.atan2(photo.target[1]-pos.y,photo.target[0]-pos.x) : cameraAngle;
+      paintCompass(pos.x,pos.y,viewHeading,mounted ? null : parked);
+      if(mapToggle.getAttribute('aria-expanded')==='true' || collegeWaypoint) drawMap();
+      lastMap=now;
     }
-    if (campusSettled) updateTrees(now, pos.x, pos.y);
+    if (screen === 'play' && campusSettled) updateTrees(now, pos.x, pos.y);
     updateLamps(pos.x,pos.y,daylight);
     renderer.render(scene,camera);
   }
   renderer.domElement.tabIndex=-1;
   frame(performance.now());
   renderer.setAnimationLoop(frame);
-  loadReleasedCampus().then(campus => {
+  loadReleasedCampus(paving).then(campus => {
     scene.add(campus);
     scene.remove(quad, ...fallbackLayers);
     app.dataset.campusMap = 'released';
