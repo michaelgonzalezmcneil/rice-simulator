@@ -87,11 +87,13 @@ try {
   await page.locator('.app[data-campus-map="released"]').waitFor({ timeout: 60000 });
   for (const name of ['Wiess College', 'Rice Stadium field', 'Hermann Park']) {
     const previousLocation = await page.locator('#location').textContent();
+    await page.getByRole('button', { name: 'Field guide', exact: true }).click();
     await page.locator('#destinations').selectOption({ label: name });
     await page.waitForFunction(previous => document.querySelector('#location').textContent !== previous, previousLocation);
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assert.equal(await page.evaluate(() => window.photoWalkGL.getError()), 0, 'WebGL at ' + name);
   }
+  await page.getByRole('button', { name: 'Field guide', exact: true }).click();
   await page.getByRole('button', { name: 'Quad photo walk' }).click();
   for (const [index, { id, title }] of quad.entries()) {
     if (index > 0) {
@@ -117,6 +119,7 @@ try {
   const blockedTreeTile = fallback.waitForEvent('requestfailed', { predicate: request => request.url().includes('/campus-trees/') });
   await fallback.getByRole('button', { name: 'Play', exact: true }).click();
   await blockedTreeTile;
+  await fallback.getByRole('button', { name: 'Field guide', exact: true }).click();
   await fallback.locator('#destinations').selectOption({ label: 'Wiess College' });
   console.log('Checked deferred tree tiles, full campus loading and the download fallback');
   console.log('Checked ' + quad.length + ' photo-walk viewpoints in Chrome');

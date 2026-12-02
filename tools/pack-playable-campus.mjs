@@ -12,6 +12,9 @@ export async function packPlayableCampus(readRelease, buildings) {
     return layer;
   }).concat(buildings);
 
+  const lovettIndex = geometry.findIndex(({ name }) => name === 'Lovett Hall');
+  if (lovettIndex < 0) throw new Error('Missing Lovett Hall in the release manifest');
+
   const files = await Promise.all(geometry.map(async ({ path, bytes, sha256 }) => {
     const file = await readRelease(path);
     if (file.length !== bytes || createHash('sha256').update(file).digest('hex') !== sha256) {
@@ -37,6 +40,7 @@ export async function packPlayableCampus(readRelease, buildings) {
   if (!placements.length) throw new Error('The map release has no tree placements');
   return {
     modelCount: geometry.length,
+    lovettIndex,
     archiveHash: createHash('sha256').update(archive).digest('base64'),
     crowns: placements.map(({ crown }) => crown.map(value => Number(value.toFixed(3)))),
     treeTiles: await packTreeTiles(readRelease, placements)
