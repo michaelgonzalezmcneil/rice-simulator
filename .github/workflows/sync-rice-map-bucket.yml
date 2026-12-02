@@ -1,4 +1,4 @@
-name: Sync Rice map bucket
+name: Sync Rice map releases
 
 on:
   schedule:
@@ -28,3 +28,19 @@ jobs:
         run: |
           test -n "$HF_TOKEN" || { echo "::error::Set HF_RICE_MAP_SYNC_TOKEN in repository Actions secrets"; exit 1; }
           /tmp/rice-map-venv/bin/python tools/sync-map-bucket.py
+
+  public-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install Hugging Face client
+        run: python3 -m venv /tmp/rice-map-venv && /tmp/rice-map-venv/bin/pip install huggingface_hub==2.1.1
+      - name: Publish and verify public release
+        env:
+          HF_TOKEN: ${{ secrets.HF_RICE_MAP_PUBLIC_TOKEN }}
+        run: |
+          test -n "$HF_TOKEN" || { echo "::error::Set HF_RICE_MAP_PUBLIC_TOKEN in repository Actions secrets"; exit 1; }
+          /tmp/rice-map-venv/bin/python tools/sync-map-public.py

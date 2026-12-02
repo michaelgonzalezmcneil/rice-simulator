@@ -155,13 +155,17 @@ Lovett Hall, including the Sallyport, went from 12,480 to 16,084 triangles and 1
 
 The private Hugging Face dataset holds the versioned map release. Its companion bucket provides a file-oriented copy with the same paths. [Dataset](https://huggingface.co/datasets/michaelmcneil/rice-open-campus-map) · [Bucket](https://huggingface.co/buckets/michaelmcneil/rice-open-campus-map-bucket)
 
-Build into a fresh directory so local research files from previous exports stay out of the upload.
+Build into a fresh directory so local research files from previous exports stay out of the upload. Install `huggingface_hub==2.1.1` in the Python environment used for the public sync.
 
 ```sh
 export_dir=$(mktemp -d)
 node tools/build-map-export.mjs
 node tools/package-map.mjs "$export_dir"
-hf upload michaelmcneil/rice-open-campus-map "$export_dir" . --type dataset
+hf upload michaelmcneil/rice-open-campus-map "$export_dir" . --type dataset &&
+  python tools/sync-map-public.py
 ```
 
-The **Sync Rice map bucket** GitHub Actions workflow checks the dataset's `main` branch every 30 minutes. It mirrors the files and deletions from that revision and verifies the result. To sync immediately, run the workflow from the repository's Actions tab. It uses the `HF_RICE_MAP_SYNC_TOKEN` repository secret with read access to the dataset and write access to the bucket.
+The **Sync Rice map releases** GitHub Actions workflow checks the private dataset's `main` branch every 30 minutes. Run it from the Actions tab to sync immediately.
+
+- The bucket job mirrors the private revision and verifies the result. Its `HF_RICE_MAP_SYNC_TOKEN` secret needs read access to the private dataset and write access to the private bucket.
+- The public job publishes the map release to [michaelmcneil/ricesimulator](https://huggingface.co/datasets/michaelmcneil/ricesimulator). It checks the release manifests and allowed paths before committing, verifies file fingerprints without authentication, and skips commits when nothing changed. Its `HF_RICE_MAP_PUBLIC_TOKEN` secret needs read access to the private dataset and write access to the public dataset.
