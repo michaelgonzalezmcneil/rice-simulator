@@ -1,6 +1,6 @@
 # Rice Simulator
 
-Explore Rice University’s main Houston campus in your browser. Walk or ride from the Sallyport to all 12 residential colleges, across the Academic Quad, and west to Rice Stadium. The original seven-gate Quad scooter loop starts with R. The game loads directly into campus.
+Explore Rice University’s main Houston campus in your browser. Walk or ride from the Sallyport to all 12 residential colleges, across the Academic Quad, and west to Rice Stadium. The original seven-gate Quad scooter loop starts with R. The opening menu looks over Lovett Hall with lighting based on Houston time. Choose **Play** to start at the Sallyport, or **Customize character** to preview and save a name, body, top and colors locally in your browser. **Explore the world** opens the Stanford Simulator campus directory.
 
 Plain JavaScript and Three.js handle rendering, movement, and the scooter trial. Python tools serve the game locally and prepare the OpenStreetMap and terrain data. The visual approach was inspired by [Stanford Simulator](https://github.com/matthewyuart/stanford-simulator).
 

@@ -11,15 +11,35 @@
   <div class="loading-title">Rice University</div>
   <div class="loading-track" aria-hidden="true"><div></div></div>
 </div>
-<main class="app" inert>
+<main class="app" data-screen="title" inert>
+  <section id="title-menu" class="title-menu" aria-labelledby="game-title">
+    <div class="title-actions">
+      <h1 id="game-title">Rice University</h1>
+      <button class="menu-pill primary-pill" id="play">Play</button>
+      <button class="menu-pill" id="customize">Customize character</button>
+      <a class="menu-pill" href="https://stanfordsimulator.com/world/">Explore the world</a>
+    </div>
+    <div class="scene-caption">Lovett Hall <span>· Houston, Texas</span></div>
+    <time id="campus-clock"></time>
+  </section>
+  <form class="wardrobe" id="character" aria-labelledby="character-title" hidden>
+    <h2 id="character-title" tabindex="-1">Character</h2>
+    <label for="character-name">Name</label>
+    <input id="character-name" type="text" placeholder="Your name" maxlength="24" autocomplete="off">
+    <fieldset><legend>Body</legend><div class="choices" id="body-choices"></div></fieldset>
+    <fieldset><legend>Top</legend><div class="choices" id="top-choices"></div></fieldset>
+    <fieldset><legend>Hair</legend><div class="swatches" id="hair-choices"></div></fieldset>
+    <fieldset><legend>Clothing</legend><div class="swatches" id="color-choices"></div></fieldset>
+    <div class="choices"><button type="button" id="reset-look" class="menu-pill">Reset</button><button class="menu-pill primary-pill" type="submit">Done</button></div>
+  </form>
   <header class="mast">
     <div class="wordmark"><span class="symbol" aria-hidden="true"><i></i></span><div><strong>Rice Simulator</strong><small>HOUSTON, TEXAS</small></div></div>
-    <div class="mast-actions"><button id="help" class="icon-button" aria-label="Controls" aria-expanded="false">?</button></div>
+    <div class="mast-actions"><button id="open-menu" class="icon-button" aria-label="Main menu">☰</button> <button id="help" class="icon-button" aria-label="Controls" aria-expanded="false">?</button></div>
   </header>
   <section class="stage" aria-label="Campus simulator">
     <div id="view"></div>
     <div id="hud" class="hud">
-      <div class="location"><span class="live-dot"></span><strong id="location">Sallyport</strong><span id="mode">ON FOOT</span></div>
+      <div class="location"><span class="live-dot"></span><strong id="location">Sallyport</strong><span id="player-name" hidden></span><span id="mode">ON FOOT</span></div>
       <div id="race-hud" class="race-hud" hidden>
         <div class="eyebrow" id="race-progress">SCOOTER LOOP</div>
         <div id="clock" class="clock">0:00.00</div>

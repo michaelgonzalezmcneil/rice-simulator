@@ -231,7 +231,9 @@ function pathLamps(scene, parent) {
     return light;
   });
   let lastX = Infinity, lastZ = Infinity;
-  return (x,z) => {
+  return (x,z,daylight) => {
+    halo.opacity=1-daylight;
+    for(const light of lights)light.intensity=88*(1-daylight);
     if (Math.hypot(x-lastX,z-lastZ)<2) return;
     lastX=x;lastZ=z;
     const distance = p => (p.x-x)**2+(p.z-z)**2;
@@ -495,28 +497,55 @@ export function createWorld(parent) {
   return updateLamps;
 }
 export function avatar() {
-  const group=new T.Group(), coat=material(0x24548b), jeans=material(0x232d40), skin=material(0xd7a17b);
-  const left=new T.Group(), right=new T.Group();
-  for(const [leg,z] of [[left,-.16],[right,.16]]) {
-    leg.position.set(0,.84,z);group.add(leg);
-    box(leg,0,-.345,0,.23,.72,.27,jeans);
-    box(leg,.045,-.735,0,.38,.16,.29,trim);
+  const group=new T.Group(), coat=material(0x304b78), jeans=material(0x263346);
+  const skin=material(0xd7a17b), hair=material(0x35271f), sole=material(0xe2d6bd);
+  function oval(parent,mat,x,y,z,rx,ry,rz) {
+    const mesh=new T.Mesh(new T.SphereGeometry(1,12,9),mat);
+    mesh.scale.set(rx,ry,rz);mesh.position.set(x,y,z);parent.add(mesh);return mesh;
   }
-  box(group,0,1.17,0,.43,.61,.64,coat);
-  box(group,-.25,1.15,0,.16,.47,.39,material(0x9c5237));
-  const head=new T.Mesh(new T.SphereGeometry(1,12,8),skin);
-  head.position.set(.02,1.72,0);head.scale.set(.175,.205,.168);group.add(head);
-  const cap=new T.Mesh(new T.SphereGeometry(1,12,5,0,Math.PI*2,0,Math.PI*.48),jeans);
-  cap.position.set(-.012,1.78,0);cap.scale.set(.197,.174,.187);group.add(cap);
-  box(group,.17,1.8,0,.19,.035,.31,jeans);
+  const left=new T.Group(),right=new T.Group();
+  for(const [leg,z] of [[left,-.16],[right,.16]]){
+    leg.position.set(0,.84,z);group.add(leg);
+    oval(leg,jeans,0,-.29,0,.128,.38,.13);
+    oval(leg,jeans,-.008,-.57,0,.105,.23,.107);
+    oval(leg,sole,.048,-.749,0,.173,.087,.114);
+  }
+  const torso=new T.Group();group.add(torso);
+  const shape=new T.LatheGeometry([
+    new T.Vector2(.82,.83),new T.Vector2(.95,.89),new T.Vector2(1,1.26),
+    new T.Vector2(1.06,1.38),new T.Vector2(.76,1.46),new T.Vector2(.38,1.48)
+  ],16);
+  const shirt=new T.Mesh(shape,coat);shirt.scale.set(.2,1,.31);torso.add(shirt);
+  oval(group,skin,0,1.48,0,.105,.14,.105);
+  const head=oval(group,skin,.014,1.69,0,.165,.213,.152);
+  const eyes=material(0x302627);
+  for(const z of [-.065,.065])oval(head,eyes,.85,.07,z/.152,.09,.055,.095);
+  oval(head,skin,1,-.08,0,.19,.13,.15);
+  const scalp=new T.Mesh(new T.SphereGeometry(1,14,8,0,Math.PI*2,0,1.5),hair);
+  scalp.position.set(-.014,1.744,0);scalp.scale.set(.177,.177,.162);group.add(scalp);
+  const longHair=oval(group,hair,-.104,1.61,0,.112,.18,.163);
+  const hood=oval(torso,coat,-.12,1.415,0,.15,.105,.23);
+  const cords=[-.062,.062].map(z=>box(torso,.170,1.397,z,.012,.083,.009,sole));
+  const label=document.createElement('canvas');label.width=384;label.height=128;
+  const ink=label.getContext('2d');ink.fillStyle='white';ink.textAlign='center';ink.font='bold 105px Georgia';ink.fillText('RICE',192,103);
+  const logoMat=new T.MeshBasicMaterial({map:new T.CanvasTexture(label),transparent:true,depthWrite:false});
+  const logo=new T.Mesh(new T.PlaneGeometry(.41,.137),logoMat);
+  logo.position.set(.215,1.276,0);logo.rotation.y=Math.PI/2;torso.add(logo);
+  const sleeves=[];
   const arms=[-.36,.36].map(z=>{
-    const arm=new T.Group();
-    arm.position.set(.015,1.39,z);group.add(arm);
-    box(arm,0,-.18,0,.19,.36,.15,coat);
-    box(arm,0,-.39,0,.145,.15,.13,skin);
-    return arm;
+    const arm=new T.Group();arm.position.set(.01,1.38,z);group.add(arm);
+    oval(arm,skin,.005,-.245,0,.079,.246,.075);
+    const sleeve=oval(arm,coat,0,-.17,0,.104,.23,.097);sleeves.push(sleeve);return arm;
   });
-  return {group,left,right,arms};
+  function dress(profile){
+    const hoodie=profile.top==='Hoodie',female=profile.body==='Female';
+    coat.color.set(profile.color);hair.color.set(profile.hair);
+    logoMat.color.set(coat.color.getHSL({}).l>.48?0x162c49:0xfff5e1);
+    torso.scale.z=female?.87:1;group.scale.y=female?.96:1;
+    longHair.visible=female;hood.visible=hoodie;cords.forEach(c=>c.visible=hoodie);
+    sleeves.forEach(s=>{s.scale.y=hoodie?.23:.133;s.position.y=hoodie?-.17:-.072;});
+  }
+  return {group,left,right,arms,dress};
 }
 export function scooter() {
   const vehicle=new T.Group();

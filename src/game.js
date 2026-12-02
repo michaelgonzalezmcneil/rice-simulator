@@ -1,6 +1,7 @@
 import * as T from 'three';
 import campus from './campus.json';
-import { twilight } from './atmosphere.js';
+import { characterEditor } from './character.js';
+import { campusSky, solarElevation } from './atmosphere.js';
 import { avatar, scooter, box, createWorld, route, spawn } from './world.js';
 import { blocked, placeName } from './geography.js';
 import { campusMap } from './campus-map.js';
@@ -10,10 +11,13 @@ const $ = (id) => document.getElementById(id);
 let renderer;
 const loading = $('loading');
 const app = document.querySelector('.app');
+if(solarElevation(new Date())<0)loading.classList.add('after-sunset');
 function startupError(message, error) {
   if (error) console.error(error);
   loading.remove();
   app.inert = false;
+  $('title-menu').hidden=true;
+  $('character').hidden=true;
   $('error').textContent = message;
   $('error').hidden = false;
   $('start-race').disabled = true;
@@ -52,7 +56,7 @@ function run() {
   $('view').append(renderer.domElement);
   renderer.domElement.tabIndex=0;
   renderer.domElement.setAttribute('aria-label','3D campus. Use W A S D or arrow keys to move.');
-  const sky = twilight(scene, renderer);
+  const {sky,update:updateSky}=campusSky(scene,renderer);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const updateLamps = createWorld(scene);
 
@@ -152,9 +156,33 @@ function run() {
     $('help').setAttribute('aria-expanded',String(!panel.hidden));
   };
   $('touch-scooter').onclick=toggleScooter;
+  let screen='title',menuSince=performance.now();
+  const portraitLight=new T.PointLight(0xffedd8,14,7,2);
+  portraitLight.position.set(48.4,elevation(46,0)+3,1.8);scene.add(portraitLight);
+  const restoreLook=characterEditor(player,()=>setScreen('title'));
+  function setScreen(next){
+    if(screen==='play' && next!=='play')menuSince=performance.now();
+    if(next==='play' && race==='running')started+=performance.now()-menuSince;
+    screen=next;app.dataset.screen=next;
+    clearInput();$('controls').hidden=true;$('help').setAttribute('aria-expanded','false');
+    $('title-menu').hidden=next!=='title';$('character').hidden=next!=='character';
+    if(next==='character')restoreLook();
+    renderer.domElement.tabIndex=next==='play'?0:-1;
+    resize();
+    if(next==='play')renderer.domElement.focus({preventScroll:true});
+    else if(next==='title')$('play').focus({preventScroll:true});
+    else $('character-title').focus({preventScroll:true});
+  }
+  $('play').onclick=()=>setScreen('play');
+  $('customize').onclick=()=>setScreen('character');
+  $('open-menu').onclick=()=>setScreen('title');
   const allowed = /^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space|Key[ER]|Escape)$/;
   window.addEventListener('keydown',event=>{
-    if(event.target.closest?.('select'))return;
+    if(screen!=='play'){
+      if(screen==='character'&&event.code==='Escape'){restoreLook();setScreen('title');}
+      return;
+    }
+    if(event.target.closest?.('select,input'))return;
     if(event.ctrlKey||event.metaKey||event.altKey||!allowed.test(event.code))return;
     if(event.code==='Space'&&event.target.closest?.('button'))return;
     event.preventDefault();keys.add(event.code);
@@ -169,7 +197,7 @@ function run() {
   document.addEventListener('visibilitychange',clearInput);
   const canvas=renderer.domElement;
   canvas.addEventListener('pointerdown',event=>{
-    if(event.button!==0)return;
+    if(screen!=='play'||event.button!==0)return;
     dragStart=[event.clientX,event.clientY];canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener('pointermove',event=>{
@@ -263,11 +291,43 @@ function run() {
   function resize(){
     const {clientWidth:w,clientHeight:h}=$('view');
     if(!w||!h)return;
-    camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);
+    camera.clearViewOffset();camera.aspect=w/h;
+    if(screen==='character'){
+      const portrait=w<=650 && h>w;
+      camera.setViewOffset(w,h,portrait?0:-w*.17,portrait?h*.235:0,w,h);
+    }
+    camera.updateProjectionMatrix();renderer.setSize(w,h,false);
   }
   new ResizeObserver(resize).observe($('view'));resize();
   function frame(now){
     const dt=Math.min((now-last)/1000,.05);last=now;
+    updateSky(new Date());
+    const daylight=sky.material.uniforms.daylight.value;
+    sky.material.uniforms.time.value=reduceMotion?0:now*.000015;
+    portraitLight.visible=screen==='character';
+    if(screen!=='play'){
+      const editor=screen==='character';
+      player.group.visible=editor;vehicle.visible=false;blob.visible=editor;
+      gates.forEach(g=>g.visible=false);
+      if(editor){
+        const ground=elevation(46,0);
+        player.group.position.set(46,ground,0);player.group.rotation.y=.09;
+        player.left.position.set(0,.84,-.16);player.right.position.set(0,.84,.16);
+        player.left.rotation.z=player.right.rotation.z=0;
+        player.arms.forEach((arm,i)=>{arm.position.z=i?.32:-.32;arm.rotation.z=0;});
+        blob.position.set(46,ground+.14,0);
+        const portrait=camera.aspect<1 && $('view').clientWidth<=650;
+        camera.position.set(46+(portrait?4.25:2.93),ground+1.28,.44);
+        camera.lookAt(46,ground+.99,0);updateLamps(46,0,daylight);
+      }else{
+        const drift=reduceMotion?0:Math.sin(now*.000047)*4;
+        camera.position.set(-68,34,34+drift);
+        camera.lookAt(28,23,-9);updateLamps(-7,0,daylight);
+      }
+      sky.position.copy(camera.position);renderer.render(scene,camera);return;
+    }
+    player.group.visible=true;vehicle.visible=true;blob.visible=true;
+    if(race==='ready'||race==='running')gates[checkpoint].visible=true;
     simulate(dt,now);
     const orbitBlend=1-Math.exp(-dt*13);
     cameraAngle=dampAngle(cameraAngle,yaw+(mounted?heading:0),orbitBlend);
@@ -291,7 +351,6 @@ function run() {
     aim.set(pos.x+Math.cos(angle)*3.3,base+1.55,pos.y+Math.sin(angle)*3.3);
     camera.lookAt(aim);
     sky.position.copy(camera.position);
-    sky.material.uniforms.time.value=reduceMotion?0:now*.000015;
     player.group.position.set(pos.x,base+(mounted?.23:0),pos.y);
     player.group.rotation.y=-visualHeading;
     const [sx,sz]=mounted?[pos.x,pos.y]:[parked.x,parked.y];
@@ -299,9 +358,10 @@ function run() {
     vehicle.rotation.y=mounted?-heading:0;
     blob.position.set(pos.x,base+.14,pos.y);
     if(now-lastMap>50){drawMap();lastMap=now;}
-    updateLamps(pos.x, pos.y);
+    updateLamps(pos.x,pos.y,daylight);
     renderer.render(scene,camera);
   }
+  renderer.domElement.tabIndex=-1;
   frame(performance.now());
   renderer.setAnimationLoop(frame);
 }
