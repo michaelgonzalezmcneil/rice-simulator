@@ -1,3 +1,4 @@
+import { Grid } from './vendor/campus-toolkit/grid.js';
 import campus from './campus.json';
 import { destinations } from './campus-places.js';
 import { stadiumBowlFootprint, stadiumBlocked, withinStadiumBowl } from './stadium-layout.js';
@@ -13,20 +14,14 @@ export function inside(x,z,ring) {
 
 // Query just the polygons sharing a 40-meter cell with this point.
 export function polygonIndex(features) {
-  const cells=new Map();
-  const key=(i,j)=>i+','+j;
-  for(const feature of features){
-    const [ring]=feature;
-    const xs=ring.map(p=>p[0]),zs=ring.map(p=>p[1]);
-    for(let i=Math.floor(Math.min(...xs)/40);i<=Math.floor(Math.max(...xs)/40);i++){
-      for(let j=Math.floor(Math.min(...zs)/40);j<=Math.floor(Math.max(...zs)/40);j++){
-        const id=key(i,j);
-        if(!cells.has(id))cells.set(id,[]);
-        cells.get(id).push(feature);
-      }
-    }
+  const grid = new Grid(40);
+  for (const feature of features) {
+    const [ring] = feature;
+    const xs = ring.map(([x]) => x);
+    const zs = ring.map(([, z]) => z);
+    grid.add(feature, Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs));
   }
-  return (x,z)=>cells.get(key(Math.floor(x/40),Math.floor(z/40)))?.find(
+  return (x,z)=>grid.at(x,z).find(
     ([ring,holes])=>inside(x,z,ring)&&!holes.some(h=>inside(x,z,h))
   );
 }

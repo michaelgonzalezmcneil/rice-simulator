@@ -72,5 +72,6 @@ const fonts = await Promise.all([
 }`;
 }));
 const style = [...fonts, css].join('\n');
-const script = bundle.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+const toolkitLicense = await readFile('src/vendor/campus-toolkit/LICENSE', 'utf8');
+const script = ('/*!\n' + toolkitLicense + '*/\n' + bundle.outputFiles[0].text).replace(/<\/script/gi, '<\\/script');
 await writeFile('index.html',template.replace('/* STYLE */',()=>style).replace('/* GAME */',()=>script));

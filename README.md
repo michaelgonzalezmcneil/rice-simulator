@@ -120,6 +120,12 @@ uv run --with rasterio python tools/build_terrain.py src/terrain.json --campus s
   "$base/USGS_1M_15_x27y329_TX_Houston_B24.tif"
 ```
 
+## Campus Toolkit
+
+The browser game uses the Campus Toolkit grid for footprint lookups. See the [toolkit MIT notice](src/vendor/campus-toolkit/LICENSE).
+
+Run `node tools/package-campus-toolkit.mjs` to generate `release/toolkit/rice.json` from the Rice map. The full dataset packager also generates this file. To explore the map in Campus Toolkit, place the JSON at `data/rice.json` in the toolkit and open its viewer with `?data=rice`.
+
 ## Export the map dataset
 
 With Google Chrome installed, build the export and verification pages and run the packager from the repository root.

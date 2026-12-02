@@ -51,6 +51,10 @@ Request a dated GIS export from Rice Facilities or Fondren Library with building
 
 Collect original photos to verify façades, entrances, paths, plazas, and planting beds. Record the capture date, location, viewing direction, and photographer or reuse terms for each image. First-party photo collection is pending.
 
+## Campus Toolkit
+
+[Download the Campus Toolkit v1 JSON](toolkit/rice.json). Save it as `data/rice.json` in your copy of Campus Toolkit and open its browser viewer with `?data=rice`. The JSON includes mapped building footprints, paths, ground cover, trees and an 8 m elevation grid referenced to [the Academic Quad origin](metadata/frame.json). The viewer uses the footprints to generate simple buildings. The GLBs carry the detailed Rice models.
+
 ## Files
 
 <!-- FILE_TABLE -->

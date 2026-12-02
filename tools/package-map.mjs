@@ -5,6 +5,7 @@ import { dirname, resolve, sep } from 'node:path';
 import { chromium } from 'playwright';
 import validator from 'gltf-validator';
 import { mapXZ } from './map-frame.mjs';
+import { exportCampusToolkit } from './export-campus-toolkit.mjs';
 
 const output = resolve(process.argv[2] ?? 'release');
 const base = resolve('.map-export');
@@ -152,7 +153,9 @@ try {
     })) },
     glbBytes: records.reduce((sum, record) => sum + record.bytes, 0)
   });
+  await exportCampusToolkit(output);
   const sections = [
+    ['toolkit', 'Campus Toolkit v1 JSON for a lightweight campus walkthrough'],
     ['buildings', 'One GLB per exported building record'],
     ['ground', 'Terrain, paths, public-space details, surface outlines, and Quad patches'],
     ['vegetation', 'Tree mesh, placement CSV, and lawn outlines'],

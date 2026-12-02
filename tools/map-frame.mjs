@@ -20,6 +20,17 @@ export function mapXZ(x, z) {
   return [east - easting, northing - north];
 }
 
+export function mapLonLat(x, z) {
+  return projection.inverse([easting + x, northing - z]);
+}
+
+export function simulatorXZ(x, z) {
+  const [lon, lat] = mapLonLat(x, z);
+  const east = (lon + 95.39783) * 96600;
+  const north = (lat - 29.71902) * 111000;
+  return [-0.88 * east - 0.475 * north, 0.475 * east - 0.88 * north];
+}
+
 export function frameMetadata(simulatorDemOrigin, quadLocalHeight) {
   return {
     units: 'metres',
