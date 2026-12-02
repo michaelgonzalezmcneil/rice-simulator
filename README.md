@@ -148,11 +148,13 @@ The dataset exports all four photo-walk viewpoints to `images/*-walk.png`. Build
 
 The private Hugging Face dataset holds the versioned map release. Its companion bucket provides a file-oriented copy with the same paths. [Dataset](https://huggingface.co/datasets/michaelmcneil/rice-open-campus-map) · [Bucket](https://huggingface.co/buckets/michaelmcneil/rice-open-campus-map-bucket)
 
-To update both, build into a fresh directory so local research files from previous exports stay out of the upload.
+Build into a fresh directory so local research files from previous exports stay out of the upload.
 
 ```sh
 export_dir=$(mktemp -d)
+node tools/build-map-export.mjs
 node tools/package-map.mjs "$export_dir"
 hf upload michaelmcneil/rice-open-campus-map "$export_dir" . --type dataset
-hf buckets sync "$export_dir" hf://buckets/michaelmcneil/rice-open-campus-map-bucket
 ```
+
+The **Sync Rice map bucket** GitHub Actions workflow checks the dataset's `main` branch every 30 minutes. It mirrors the files and deletions from that revision and verifies the result. To sync immediately, run the workflow from the repository's Actions tab. It uses the `HF_RICE_MAP_SYNC_TOKEN` repository secret with read access to the dataset and write access to the bucket.

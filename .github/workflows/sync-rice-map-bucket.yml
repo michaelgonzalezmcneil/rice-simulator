@@ -1,0 +1,30 @@
+name: Sync Rice map bucket
+
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rice-map-bucket
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install Hugging Face client
+        run: python3 -m venv /tmp/rice-map-venv && /tmp/rice-map-venv/bin/pip install huggingface_hub==2.1.1
+      - name: Mirror and verify dataset
+        env:
+          HF_TOKEN: ${{ secrets.HF_RICE_MAP_SYNC_TOKEN }}
+        run: |
+          test -n "$HF_TOKEN" || { echo "::error::Set HF_RICE_MAP_SYNC_TOKEN in repository Actions secrets"; exit 1; }
+          /tmp/rice-map-venv/bin/python tools/sync-map-bucket.py
