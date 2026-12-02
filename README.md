@@ -64,12 +64,13 @@ To reproduce the deployed map assets, download the pinned public release:
 hf download michaelmcneil/rice-open-campus-map-public \
   --repo-type dataset --revision 196f2a7014b8010f9cd77d9a1976a71138b96c91 \
   --include 'metadata/*.json' --include 'buildings/*.glb' \
-  --include 'ground/*.glb' --include 'vegetation/trees.csv' --local-dir release
+  --include 'ground/*.glb' --include 'vegetation/trees.csv' \
+  --include 'vegetation/trees.glb' --local-dir release
 ```
 
-Set `RICE_MAP_RELEASE` to use an export in another directory. The build embeds the Quad startup scene and tree placements in `index.html` and writes the full terrain, ground details, and building GLBs to `campus-models.glbpack.gz`. The playable campus downloads the compressed archive in the background and switches to the full map when it is ready. Trees use the release's locations and crown sizes with lightweight simulator meshes. Movement, collision, and scooter navigation use the existing simulator data in the same coordinate frame.
+Set `RICE_MAP_RELEASE` to use an export in another directory. The build embeds the Quad startup scene and tree placements in `index.html` and writes the full terrain, ground details, and building GLBs to `campus-models.glbpack.gz`. The playable campus downloads the compressed archive in the background and switches to the full map when it is ready. Trees start with lightweight meshes at the release’s placements. After Play starts and the campus archive settles, the browser fetches nearby tiles of the original tree geometry. Each tile replaces its lightweight trees when ready. Distant tiles are unloaded, and lightweight trees cover missing downloads. Movement, collision, and scooter navigation use the existing simulator data in the same coordinate frame.
 
-Serve both generated files from the same directory. GitHub Pages deploys them from the root of `main`, so commit both files after rebuilding.
+Serve `index.html`, `campus-models.glbpack.gz`, and the generated `campus-trees/` directory from the same root. GitHub Pages deploys them from the root of `main`, so commit the generated assets after rebuilding.
 
 After editing the game, reload and check that you spawn at the Sallyport, can walk through the arch, and can finish the scooter loop. Reload again to verify your best time persists.
 

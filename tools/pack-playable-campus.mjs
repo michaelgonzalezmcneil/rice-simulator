@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
+import { packTreeTiles } from './pack-tree-tiles.mjs';
 import { simulatorXZ } from './map-frame.mjs';
 
 export async function packPlayableCampus(readRelease, buildings) {
@@ -24,19 +25,20 @@ export async function packPlayableCampus(readRelease, buildings) {
   await writeFile('campus-models.glbpack.gz', archive);
 
   const csv = await readRelease('vegetation/trees.csv', 'utf8');
-  const crowns = csv.trim().split(/\r?\n/).slice(1).map(row => {
+  const placements = csv.trim().split(/\r?\n/).slice(1).map(row => {
     const values = row.split(',').map(Number);
     if (values.length !== 7 || !values.every(Number.isFinite)) throw new Error('Invalid tree placement in map release');
     const [east, south, height, ax, az, bx, bz] = values;
     const [x, z] = simulatorXZ(east, south);
     const [xx] = simulatorXZ(east + ax, south + az);
     const [, zz] = simulatorXZ(east + bx, south + bz);
-    return [x, z, height, Math.abs(xx - x), Math.abs(zz - z)].map(value => Number(value.toFixed(3)));
+    return { east, south, crown: [x, z, height, Math.abs(xx - x), Math.abs(zz - z)] };
   });
-  if (!crowns.length) throw new Error('The map release has no tree placements');
+  if (!placements.length) throw new Error('The map release has no tree placements');
   return {
     modelCount: geometry.length,
     archiveHash: createHash('sha256').update(archive).digest('base64'),
-    crowns
+    crowns: placements.map(({ crown }) => crown.map(value => Number(value.toFixed(3)))),
+    treeTiles: await packTreeTiles(readRelease, placements)
   };
 }

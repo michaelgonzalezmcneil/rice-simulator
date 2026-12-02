@@ -1,3 +1,4 @@
+import { treeTileKey } from './tree-tile-grid.mjs';
 import * as T from 'three';
 import campus from './campus.json';
 import { inside, blocked, polygonIndex } from './geography.js';
@@ -637,11 +638,23 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
       crowns.push([x,z,6.9,1.12,1.03]);
   }
   const branchGeometry=new T.CylinderGeometry(.65,1,1,8);
+  const fallbackTrees = new Map();
   for(const [x,z,height,rx,rz] of crowns){
+    let treeParent = scene;
+    if (releasedCrowns) {
+      const key = treeTileKey(x, z);
+      if (!fallbackTrees.has(key)) {
+        const group = new T.Group();
+        group.name = 'Lightweight trees ' + key;
+        fallbackTrees.set(key, group);
+        parent.add(group);
+      }
+      treeParent = fallbackTrees.get(key);
+    }
     const base=elevation(x,z), trunkHeight=height*.43;
     const trunk=new T.Mesh(branchGeometry,bark);
     trunk.position.set(x,base+trunkHeight*.5,z);
-    trunk.scale.set(height*.025,trunkHeight,height*.025);scene.add(trunk);
+    trunk.scale.set(height*.025,trunkHeight,height*.025);treeParent.add(trunk);
     for(let n=0;n<8;n++){
       const angle=n*2.4+random()*.35;
       const lateral=n===0?0:.56+random()*.13;
@@ -652,12 +665,13 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
       const branch=new T.Mesh(branchGeometry,bark);
       branch.position.set(x+dx*.5,base+height*.31+limb.y*.5,z+dz*.5);
       branch.scale.set(height*.012,limb.length(),height*.012);
-      branch.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),limb.normalize());scene.add(branch);
+      branch.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),limb.normalize());treeParent.add(branch);
       const crown=new T.Mesh(foliage,leaf[Math.floor(random()*leaf.length)]);
       crown.position.set(x+dx,base+top-depth,z+dz);
-      crown.scale.set(rx*.53,depth,rz*.53);crown.rotation.y=random()*.4;scene.add(crown);
+      crown.scale.set(rx*.53,depth,rz*.53);crown.rotation.y=random()*.4;treeParent.add(crown);
     }
   }
+  for (const tile of fallbackTrees.values()) batchWorld(tile);
   capture?.("vegetation", "Trees", scene.children.slice(treeStart), crowns);
   if (capture) return;
   const tuftGeometry = new T.ConeGeometry(.19,.42,3);
@@ -716,7 +730,7 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
   batchWorld(scene);
   const topPath=polygonIndex(pathSurfaces.sort((a,b)=>b[2]-a[2]));
   const groundHeight=(x,z)=>elevation(x,z)+(topPath(x,z)?.[2]??0);
-  return {updateLamps,groundHeight, fallbackLayers: [terrain, fallbackPaving, fallbackBuildings]};
+  return {updateLamps,groundHeight,fallbackTrees, fallbackLayers: [terrain, fallbackPaving, fallbackBuildings]};
 }
 export function scooter() {
   const vehicle=new T.Group();

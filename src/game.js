@@ -11,6 +11,7 @@ import { blocked, placeName } from './geography.js';
 import { campusMap } from './campus-map.js';
 import { elevation } from './terrain.js';
 import { loadReleasedCampus, loadReleasedQuad, releasedCrowns } from './released-quad.js';
+import { streamReleasedTrees } from './released-trees.js';
 import { stadiumHeight } from './stadium-layout.js';
 
 const $ = (id) => document.getElementById(id);
@@ -66,9 +67,11 @@ function run(quad) {
   renderer.domElement.setAttribute('aria-label','3D campus. Use W A S D or arrow keys to move.');
   const {sky,update:updateSky}=campusSky(scene,renderer);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const {updateLamps, groundHeight: pathHeight, fallbackLayers} = createWorld(scene, undefined, true, releasedCrowns);
+  const {updateLamps, groundHeight: pathHeight, fallbackLayers, fallbackTrees} = createWorld(scene, undefined, true, releasedCrowns);
   const groundHeight = (x,z) => stadiumHeight(x,z) ?? pathHeight(x,z);
   scene.add(quad);
+  const updateTrees = streamReleasedTrees(scene, fallbackTrees);
+  let campusSettled = false;
 
   const player=avatar(), vehicle=scooter(), parked=new T.Vector2(spawn[0]+7,2.2);
   scene.add(player.group,vehicle);
@@ -541,6 +544,7 @@ function run(quad) {
       passport.recordVisit(pos.x,pos.y);
       fieldGuide.update(pos.x,pos.y);drawMap();lastMap=now;
     }
+    if (campusSettled) updateTrees(now, pos.x, pos.y);
     updateLamps(pos.x,pos.y,daylight);
     renderer.render(scene,camera);
   }
@@ -554,5 +558,5 @@ function run(quad) {
   }).catch(error => {
     app.dataset.campusMap = 'fallback';
     console.warn('Using the built-in campus geometry.', error);
-  });
+  }).finally(() => { campusSettled = true; });
 }

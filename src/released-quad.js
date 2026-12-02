@@ -10,7 +10,7 @@ import { elevation } from './terrain.js';
 
 export const releasedCrowns = campus.crowns;
 
-function releaseGroup(name) {
+export function releaseGroup(name) {
   const { x, z, eastX, southX, eastZ, southZ } = frame;
   // Bring the UTM export into the existing movement, collision and minimap frame.
   // Keep the matrix intact because the two horizontal axes include a reflection.

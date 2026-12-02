@@ -11,7 +11,16 @@ const preview = await readFile(new URL('src/campus-preview.js', root));
 const archive = await readFile(new URL('campus-models.glbpack.gz', root));
 const output = new URL('.map-export/photo-walk/', root);
 await mkdir(output, { recursive: true });
-const server = createServer((request, response) => {
+const server = createServer(async (request, response) => {
+  if (/^\/campus-trees\/-?\d+_-?\d+-[a-f0-9]{12}\.glb\.gz$/.test(request.url)) {
+    try {
+      const tile = await readFile(new URL('.' + request.url, root));
+      response.writeHead(200, { 'Content-Type': 'application/gzip' }).end(tile);
+    } catch {
+      response.writeHead(404).end();
+    }
+    return;
+  }
   if (request.url === '/favicon.ico') {
     response.writeHead(204).end();
     return;
@@ -49,10 +58,20 @@ try {
       return context;
     };
   });
+  const treeRequests = [];
+  page.on('request', request => {
+    if (new URL(request.url()).pathname.startsWith('/campus-trees/')) treeRequests.push(request);
+  });
   await page.goto('http://127.0.0.1:' + server.address().port);
   await page.waitForSelector('.app:not([inert]) canvas[tabindex]');
   const play = page.getByRole('button', { name: 'Play', exact: true });
-  if (await play.isVisible()) await play.click();
+  await page.locator('.app[data-campus-map="released"]').waitFor({ timeout: 60000 });
+  assert.equal(treeRequests.length, 0, 'The title screen must not request tree tiles');
+  const firstTreeTile = page.waitForResponse(response => new URL(response.url()).pathname.startsWith('/campus-trees/'));
+  await play.click();
+  const treeTile = await firstTreeTile;
+  assert.equal(treeTile.status(), 200);
+  assert.equal(await treeTile.finished(), null);
   const medianFrame = await page.evaluate(() => new Promise(resolve => {
     const durations = [];
     let previous;
@@ -92,11 +111,14 @@ try {
   assert.deepEqual(errors, []);
   const fallback = await browser.newPage();
   await fallback.route('**/campus-models.glbpack.gz?*', route => route.abort());
+  await fallback.route('**/campus-trees/**', route => route.abort());
   await fallback.goto('http://127.0.0.1:' + server.address().port);
   await fallback.locator('.app[data-campus-map="fallback"]:not([inert]) canvas[tabindex]').waitFor();
+  const blockedTreeTile = fallback.waitForEvent('requestfailed', { predicate: request => request.url().includes('/campus-trees/') });
   await fallback.getByRole('button', { name: 'Play', exact: true }).click();
+  await blockedTreeTile;
   await fallback.locator('#destinations').selectOption({ label: 'Wiess College' });
-  console.log('Checked full campus loading and the download fallback');
+  console.log('Checked deferred tree tiles, full campus loading and the download fallback');
   console.log('Checked ' + quad.length + ' photo-walk viewpoints in Chrome');
 } finally {
   await browser?.close();
