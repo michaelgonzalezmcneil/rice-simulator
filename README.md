@@ -8,7 +8,7 @@ Plain JavaScript and Three.js handle rendering, movement, and the scooter trial.
 
 [Play Rice Simulator](https://ricesimulator.com/).
 
-[Download the public Rice Open Campus Map dataset](https://huggingface.co/datasets/michaelmcneil/rice-open-campus-map-public) for 3D building, terrain, and vegetation assets.
+[Download the public Rice Open Campus Map dataset](https://huggingface.co/datasets/michaelmcneil/ricesimulator) for 3D building, terrain, and vegetation assets.
 
 ```sh
 python3 tools/serve.py
