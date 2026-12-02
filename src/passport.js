@@ -3,7 +3,7 @@ import { destinations } from './campus-places.js';
 const storageKey = 'rice-college-passport';
 const visitRadius = 12;
 
-export function installPassport(dialog, button, announcement, beforeOpen) {
+export function installPassport(dialog, button, announcement, { beforeOpen, onWaypoint }) {
   const list = dialog.querySelector('ul');
   const summary = dialog.querySelector('#passport-progress');
   const colleges = destinations.filter(([, kind]) => kind === 'college').map(([name, , x, z]) => {
@@ -12,9 +12,18 @@ export function installPassport(dialog, button, announcement, beforeOpen) {
     const stamp = document.createElement('span');
     label.textContent = name;
     stamp.className = 'passport-stamp';
-    row.append(label, stamp);
+    const waypoint = document.createElement('button');
+    waypoint.type = 'button';
+    waypoint.className = 'quiet-button passport-waypoint';
+    waypoint.textContent = 'Set waypoint';
+    waypoint.setAttribute('aria-label', `Set waypoint to ${name}`);
+    waypoint.onclick = () => {
+      dialog.close();
+      onWaypoint({ name, position: [x, z] });
+    };
+    row.append(label, stamp, waypoint);
     list.append(row);
-    return { name, x, z, stamp };
+    return { name, x, z, stamp, waypoint };
   });
 
   function readStamps() {
@@ -27,9 +36,11 @@ export function installPassport(dialog, button, announcement, beforeOpen) {
 
   const stamped = new Set(readStamps());
   function updatePassport() {
-    for (const { name, stamp } of colleges) {
+    for (const { name, stamp, waypoint } of colleges) {
       stamp.dataset.stamped = String(stamped.has(name));
-      stamp.textContent = stamped.has(name) ? 'Stamped' : 'To visit';
+      stamp.textContent = 'Stamped';
+      stamp.hidden = !stamped.has(name);
+      waypoint.hidden = stamped.has(name);
     }
     const count = stamped.size;
     button.textContent = `Passport ${count}/${colleges.length}`;
@@ -45,7 +56,7 @@ export function installPassport(dialog, button, announcement, beforeOpen) {
   };
 
   let hideTimer;
-  return (x, z) => {
+  function recordVisit(x, z) {
     const college = colleges.find(spot => Math.hypot(x - spot.x, z - spot.z) <= visitRadius);
     if (!college || stamped.has(college.name)) return;
     // Merge stamps saved by another tab before writing the new visit.
@@ -56,5 +67,6 @@ export function installPassport(dialog, button, announcement, beforeOpen) {
     announcement.textContent = `${college.name} stamp earned · ${stamped.size}/${colleges.length}`;
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => { announcement.textContent = ''; }, 4500);
-  };
+  }
+  return { recordVisit, stamped };
 }

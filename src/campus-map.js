@@ -2,7 +2,7 @@ import campus from './campus.json';
 import { stadiumPoint } from './stadium-layout.js';
 import { destinations } from './campus-places.js';
 
-export function campusMap(canvas,route) {
+export function campusMap(canvas,route,onCollege) {
   const ctx=canvas.getContext('2d');
   const points=campus.boundary;
   const minX=Math.min(...points.map(p=>p[0]))-40, maxX=Math.max(...points.map(p=>p[0]))+40;
@@ -30,17 +30,51 @@ export function campusMap(canvas,route) {
   const stadiumWalk = [[114,70],[70,70],[70,28.5],[41,28.5]].map(([u,v])=>stadiumPoint(u,v));
   ink.beginPath();trace(stadiumWalk);ink.strokeStyle='#fff6dd';ink.lineWidth=4;ink.stroke();
   ink.beginPath();trace(route);ink.setLineDash([6,4]);ink.strokeStyle='#60874a';ink.lineWidth=2;ink.stroke();
+  const collegeMarkers=[];
+  function collegeAt(event){
+    const rect=canvas.getBoundingClientRect();
+    const x=(event.clientX-rect.left)*canvas.width/rect.width;
+    const z=(event.clientY-rect.top)*canvas.height/rect.height;
+    let nearest, distance=20;
+    for(const marker of collegeMarkers){
+      const offset=Math.hypot(x-marker.x,z-marker.z);
+      if(offset<distance){distance=offset;nearest=marker;}
+    }
+    return nearest?.college;
+  }
+  canvas.addEventListener('pointermove',event=>{
+    const college=collegeAt(event);
+    canvas.title=college?`${college.name} · ${college.visited?'Stamped':'Set waypoint'}`:'';
+    canvas.style.cursor=college?'pointer':'';
+  });
+  canvas.addEventListener('click',event=>{
+    const college=collegeAt(event);
+    if(college)onCollege(college);
+  });
   const fullScale=Math.min(canvas.width/atlas.width,canvas.height/atlas.height);
-  return (x,z,heading,gate,wide,walkStop)=>{
+  return (x,z,heading,gate,wide,walkStop,stamped,waypoint)=>{
     const scale=wide?fullScale:1.45;
     const centerX=wide?(minX+maxX)/2:x, centerZ=wide?(minZ+maxZ)/2:z;
     const mx=v=>(v-centerX)*scale+canvas.width/2,mz=v=>(v-centerZ)*scale+canvas.height/2;
     ctx.fillStyle='#d0d5ce';ctx.fillRect(0,0,canvas.width,canvas.height);
     ctx.drawImage(atlas,mx(minX),mz(minZ),atlas.width*scale,atlas.height*scale);
+    collegeMarkers.length=0;
     ctx.font='600 14px system-ui';ctx.textAlign='center';ctx.lineJoin='round';
     for(const [name,kind,a,b] of destinations){
       if(kind!=='college'&&name!=='Rice Village')continue;
-      ctx.fillStyle='#254b68';ctx.beginPath();ctx.arc(mx(a),mz(b),wide?3:4,0,Math.PI*2);ctx.fill();
+      const sx=mx(a), sz=mz(b);
+      const visited=stamped.has(name);
+      if(kind==='college'&&sx>=0&&sx<=canvas.width&&sz>=0&&sz<=canvas.height){
+        collegeMarkers.push({x:sx,z:sz,college:{name,position:[a,b],visited}});
+      }
+      const radius=wide?5:6;
+      ctx.fillStyle=visited?'#286142':kind==='college'?'#f6f5e8':'#254b68';
+      ctx.strokeStyle=visited?'#f6f5e8':'#254b68';
+      ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(sx,sz,kind==='college'?radius:4,0,Math.PI*2);ctx.fill();ctx.stroke();
+      if(visited){
+        ctx.beginPath();ctx.moveTo(sx-2.6,sz);ctx.lineTo(sx-.65,sz+2);ctx.lineTo(sx+2.9,sz-2.1);ctx.stroke();
+      }
       if(!wide||name==='Rice Village'){
         const short=name.replace(' College','');
         ctx.strokeStyle='#f6f5e8';ctx.lineWidth=3;ctx.strokeText(short,mx(a),mz(b)-7);ctx.fillText(short,mx(a),mz(b)-7);
@@ -53,6 +87,23 @@ export function campusMap(canvas,route) {
       const [a,b]=walkStop.position;
       ctx.fillStyle='#22486a';ctx.strokeStyle='#fffdf2';ctx.lineWidth=2;
       ctx.beginPath();ctx.arc(mx(a),mz(b),wide?6:9,0,Math.PI*2);ctx.fill();ctx.stroke();
+    }
+    if(waypoint){
+      const [a,b]=waypoint.position;
+      const px=mx(x), pz=mz(z), dx=mx(a)-px, dz=mz(b)-pz;
+      // Keep the pointer on the nearby map when the target is beyond its edge.
+      const margin=12;
+      const fraction=wide?1:Math.min(1,
+        dx===0?Infinity:(canvas.width/2-margin)/Math.abs(dx),
+        dz===0?Infinity:(canvas.height/2-margin)/Math.abs(dz));
+      const tx=px+dx*fraction, tz=pz+dz*fraction;
+      ctx.save();
+      ctx.strokeStyle='#755018';ctx.lineWidth=2;ctx.setLineDash([5,4]);
+      ctx.beginPath();ctx.moveTo(px,pz);ctx.lineTo(tx,tz);ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle='#ffdb90';
+      ctx.beginPath();ctx.moveTo(tx,tz-9);ctx.lineTo(tx+9,tz);ctx.lineTo(tx,tz+9);ctx.lineTo(tx-9,tz);ctx.closePath();
+      ctx.fill();ctx.stroke();ctx.restore();
     }
     ctx.save();ctx.translate(mx(x),mz(z));ctx.rotate(heading);
     ctx.fillStyle='#173858';ctx.strokeStyle='#fff';ctx.lineWidth=2.5;

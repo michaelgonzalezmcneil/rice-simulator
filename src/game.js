@@ -114,13 +114,17 @@ function run(quad) {
   scene.add(marker);
 
   const keys=new Set(), touchKeys=new Map(), pos=new T.Vector2(...spawn);
-  const paintMap=campusMap($('map'),route);
+  const paintMap=campusMap($('map'),route,college=>{
+    if (college.visited) $('map-college-info').textContent = `${college.name} · Stamped`;
+    else setWaypoint(college);
+  });
   let wide=false;
-  $('map-scale').onclick=()=>{
-    wide=!wide;
+  function setMapScale(next) {
+    wide=next;
     $('map-scale').textContent=wide?'Nearby':'Whole campus';
     drawMap();
-  };
+  }
+  $('map-scale').onclick=()=>setMapScale(!wide);
   let mounted=false, yaw=0, heading=0, speed=0, pitch=.12, dragStart, gait=0, strideAmount=0;
   let checkpoint=0, race='idle', started=0, elapsed=0, best;
   try { const time=Number(localStorage.getItem('rice-quad-scooter-best')); if(time>0&&Number.isFinite(time))best=time; } catch {}
@@ -189,7 +193,34 @@ function run(quad) {
     resetRace();clearInput();focusScene();
   };
   const passportDialog = $('passport-dialog');
-  const recordCollegeVisit = installPassport(passportDialog, $('passport-open'), $('passport-announcement'), clearInput);
+  const waypointPanel = $('map-waypoint');
+  let collegeWaypoint;
+  const passport = installPassport(passportDialog, $('passport-open'), $('passport-announcement'), {
+    beforeOpen() {
+      closeOverlays();
+      clearInput();
+    },
+    onWaypoint: setWaypoint
+  });
+  function setWaypoint(waypoint) {
+    fieldGuide.closeWalk();
+    collegeWaypoint = waypoint;
+    waypointPanel.hidden = false;
+    $('map-college-info').textContent = '';
+    $('waypoint-name').textContent = waypoint.name;
+    setMapOpen(true);
+    setMapScale(true);
+    focusScene();
+  }
+  function clearWaypoint() {
+    collegeWaypoint = undefined;
+    waypointPanel.hidden = true;
+    drawMap();
+  }
+  $('waypoint-clear').onclick = () => {
+    clearWaypoint();
+    $('map-scale').focus();
+  };
   const directory=$('destinations');
   for(const [index,[name,kind]] of destinations.entries()){
     $(kind+'-options').append(new Option(name,index));
@@ -202,7 +233,7 @@ function run(quad) {
         if(!blocked(sx,sz)){parked.set(sx,sz);break;}
       }
     }
-    recordCollegeVisit(x,z);
+    passport.recordVisit(x,z);
     speed=0;heading=angle;yaw=mounted?0:angle;pitch=.12;
     cameraAngle=angle;cameraPitch=pitch;visualHeading=angle;
     clearInput();focusScene();
@@ -380,7 +411,15 @@ function run(quad) {
 
   function drawMap(){
     const gate=(race==='running'||race==='ready')?route[checkpoint+1]:null;
-    paintMap(pos.x,pos.y,heading,gate,wide,fieldGuide.stop);
+    if (collegeWaypoint && passport.stamped.has(collegeWaypoint.name)) {
+      collegeWaypoint = undefined;
+      waypointPanel.hidden = true;
+    }
+    if (collegeWaypoint) {
+      const [x,z] = collegeWaypoint.position;
+      $('waypoint-distance').textContent = `${Math.round(Math.hypot(x-pos.x,z-pos.y))} m`;
+    }
+    paintMap(pos.x,pos.y,heading,gate,wide,fieldGuide.stop,passport.stamped,collegeWaypoint);
   }
 
   const aim=new T.Vector3(), goal=new T.Vector3();
@@ -471,7 +510,8 @@ function run(quad) {
     vehicle.position.set(sx,groundHeight(sx,sz),sz);
     vehicle.rotation.y=mounted?-heading:0;
     contactShadow(pos.x,pos.y,base);
-    const stop = fieldGuide.stop;
+    const stop = fieldGuide.stop ?? collegeWaypoint;
+    markerMaterial.color.setHex(stop === collegeWaypoint ? 0xffdb90 : 0xddf2a7);
     marker.visible = false;
     if (stop) {
       const [x,z] = stop.position;
@@ -479,7 +519,7 @@ function run(quad) {
       marker.position.set(x,elevation(x,z)+.245,z);
     }
     if(now-lastMap>50){
-      recordCollegeVisit(pos.x,pos.y);
+      passport.recordVisit(pos.x,pos.y);
       fieldGuide.update(pos.x,pos.y);drawMap();lastMap=now;
     }
     updateLamps(pos.x,pos.y,daylight);

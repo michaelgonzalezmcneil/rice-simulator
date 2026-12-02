@@ -88,7 +88,13 @@
   <aside class="guide" aria-label="Campus guide">
     <div id="guide-content">
       <div class="guide-top"><span class="eyebrow">CAMPUS MAP</span><button id="map-scale" type="button">Whole campus</button></div>
-      <canvas id="map" width="560" height="360" role="img" aria-label="Campus map showing your position and residential colleges"></canvas>
+      <canvas id="map" width="560" height="360" role="img" aria-label="Campus map showing your position and residential colleges" aria-describedby="map-legend"></canvas>
+      <div id="map-legend" class="map-legend"><span><i class="map-key stamped" aria-hidden="true">✓</i> Stamped</span><span><i class="map-key unvisited" aria-hidden="true"></i> Unvisited</span></div>
+      <div id="map-college-info" class="map-college-info" role="status"></div>
+      <div id="map-waypoint" class="map-waypoint" hidden>
+        <div><strong id="waypoint-name" role="status"></strong><span id="waypoint-distance"></span></div>
+        <button id="waypoint-clear" class="quiet-button" type="button" aria-label="Clear waypoint">Clear</button>
+      </div>
       <label class="directory" for="destinations">Travel to
         <select id="destinations">
           <option value="">Select a place</option>

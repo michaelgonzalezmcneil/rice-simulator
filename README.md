@@ -30,7 +30,7 @@ Choose a college or landmark under **Travel to** to jump to its exterior, with y
 
 Select **Quad photo walk** to follow four viewpoints from the Lovett Hall approach through the Sallyport and across the Quad to Fondren. Walk to the next marker or use **Go to viewpoint** to frame the stop. **References** opens photographs and their credits where available. **Sources** lists the map, terrain, and landmark references.
 
-Open **Passport** to track stamps for all 12 residential colleges. Walk, ride, or use **Travel to** to reach a college’s outdoor stop and earn its stamp. The passport saves in your browser.
+Open **Passport** to track stamps for all 12 residential colleges. Walk, ride, or use **Travel to** to reach a college’s outdoor stop and earn its stamp. The passport saves in your browser. Stamped colleges have check marks on the campus map. Select an unvisited map marker or choose **Set waypoint** beside a college in the passport to see its direction and distance on the map.
 
 Accelerate to start the timer and pass all seven gates in order. Your personal best is stored in your browser for the address you play on, when storage is available.
 
