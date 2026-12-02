@@ -34,7 +34,7 @@ Select **Quad photo walk** to follow four viewpoints from the Lovett Hall approa
 
 Open **Passport** to track stamps for all 12 residential colleges. Walk, ride, or use **Travel to** to reach a college’s outdoor stop and earn its stamp. The passport saves in your browser. Stamped colleges have check marks on the campus map. Select an unvisited map marker or choose **Set waypoint** beside a college in the passport to see its direction and distance on the map.
 
-Accelerate to start the timer and pass all seven gates in order. Your personal best is stored in your browser for the address you play on, when storage is available.
+Accelerate to start the timer and pass all seven gates in order. The race HUD shows your time at each gate and compares it with the corresponding split from your fastest lap once you have one saved. Existing personal bests still count. Gate comparisons start when you set a new best with splits.
 
 ## Layout
 

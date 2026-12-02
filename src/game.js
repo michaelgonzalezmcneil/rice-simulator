@@ -136,13 +136,37 @@ function run(quad, paving) {
   $('map-scale').onclick=()=>setMapScale(!wide);
   let mounted=false, yaw=0, heading=0, speed=0, pitch=.12, dragStart, gait=0, strideAmount=0;
   let checkpoint=0, race='idle', started=0, elapsed=0, best;
-  try { const time=Number(localStorage.getItem('rice-quad-scooter-best')); if(time>0&&Number.isFinite(time))best=time; } catch {}
+  let lapSplits = [], bestSplits;
+  const bestKey = 'rice-quad-scooter-best';
+  const splitsKey = 'rice-quad-scooter-best-splits-v1';
+  const splitLabel = $('race-split');
+  try {
+    const time = Number(localStorage.getItem(bestKey));
+    if (time > 0 && Number.isFinite(time)) best = time;
+    const saved = JSON.parse(localStorage.getItem(splitsKey));
+    if (Array.isArray(saved) && saved.length === gates.length && saved.at(-1) === best &&
+        saved.every((split, index) => Number.isFinite(split) && split > 0 && (!index || split >= saved[index - 1]))) {
+      bestSplits = saved;
+    }
+  } catch {}
   const format=(ms)=>{
     const centis=Math.floor(ms/10);
     return `${Math.floor(centis/6000)}:${String(Math.floor(centis/100)%60).padStart(2,'0')}.${String(centis%100).padStart(2,'0')}`;
   };
   const showBest=()=>{$('best').textContent=best?format(best):'—';};
   showBest();
+
+  function showSplit(index) {
+    const reference = bestSplits?.[index] ?? (index === gates.length - 1 ? best : undefined);
+    const delta = reference === undefined ? 0 : lapSplits[index] - reference;
+    const seconds = (Math.abs(delta) / 1000).toFixed(2);
+    const tied = seconds === '0.00';
+    splitLabel.hidden = false;
+    splitLabel.dataset.pace = reference === undefined || tied ? '' : delta < 0 ? 'ahead' : 'behind';
+    const label = index === gates.length - 1 ? 'Finish' : `Gate ${index + 1}`;
+    const pace = tied ? 'even with best' : `${seconds}s ${delta < 0 ? 'ahead of' : 'behind'} best`;
+    splitLabel.textContent = `${label} · ${reference === undefined ? format(lapSplits[index]) : pace}`;
+  }
 
   function resetRace() {
     race='idle';checkpoint=0;gates.forEach(g=>g.visible=false);
@@ -168,6 +192,8 @@ function run(quad, paving) {
     heading=Math.atan2(route[1][1]-pos.y,route[1][0]-pos.x);
     yaw=0;pitch=.31;speed=0;mounted=true;elapsed=0;checkpoint=0;
     cameraAngle=heading;cameraPitch=pitch;visualHeading=heading;
+    lapSplits = [];
+    splitLabel.hidden = true;
     race='ready';
     $('race-hud').hidden=false;$('clock').textContent=format(0);
     $('start-race').textContent='Retry loop';
@@ -441,14 +467,19 @@ function run(quad, paving) {
       elapsed=now-started;
       $('clock').textContent=format(elapsed);
       if(crossedGate(previousX,previousZ)){
+        lapSplits.push(elapsed);
+        showSplit(checkpoint);
         checkpoint++;
         if(checkpoint<gates.length)showCheckpoint();
         else {
           race='finished';gates.forEach(g=>g.visible=false);
           const record=!best||elapsed<best;
           if(record){
-            best=elapsed;showBest();
-            try{localStorage.setItem('rice-quad-scooter-best',String(best));}catch{}
+            best=elapsed;bestSplits=lapSplits;showBest();
+            try {
+              localStorage.setItem(bestKey, String(best));
+              localStorage.setItem(splitsKey, JSON.stringify(bestSplits));
+            } catch {}
           }
           $('race-progress').textContent=record?'NEW PERSONAL BEST':'LAP COMPLETE';
           $('race-next').textContent='Loop complete';

@@ -41,6 +41,9 @@ footer a{text-underline-offset:2px}
 .race-hud .eyebrow{color:var(--accent)}
 .clock{font-size:26px;font-weight:700}
 #race-next{font-size:12px}
+#race-split{margin-top:6px;font-size:12px;font-variant-numeric:tabular-nums}
+#race-split[data-pace="ahead"]{color:#a8f0c4}
+#race-split[data-pace="behind"]{color:#ffd1a3}
 .ride-hint{bottom:32px;left:50%;transform:translateX(-50%);white-space:nowrap}
 kbd{display:inline-block;border:1px solid #a4b3b6;border-radius:4px;padding:1px 6px;margin-right:4px}
 .controls{left:18px;top:124px;z-index:3;width:min(320px,calc(100% - 36px))}
