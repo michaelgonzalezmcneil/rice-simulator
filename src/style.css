@@ -371,4 +371,5 @@ kbd{display:inline-block;border:1px solid #a4b3b6;border-radius:4px;padding:1px 
 .campus-preview-stage p,.campus-preview-fallback{position:relative;margin:5px 12px;text-align:center}
 .campus-preview-stage p{pointer-events:none;background:#f8fbff;padding:8px 12px;border-radius:6px}
 .campus-preview-fallback{color:inherit}
+.campus-preview-building{flex-basis:100%;font-size:15px}
 .campus-preview-caption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding:9px 18px;font-size:12px}

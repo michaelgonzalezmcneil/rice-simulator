@@ -578,6 +578,7 @@ kbd{display:inline-block;border:1px solid #a4b3b6;border-radius:4px;padding:1px 
 .campus-preview-stage p,.campus-preview-fallback{position:relative;margin:5px 12px;text-align:center}
 .campus-preview-stage p{pointer-events:none;background:#f8fbff;padding:8px 12px;border-radius:6px}
 .campus-preview-fallback{color:inherit}
+.campus-preview-building{flex-basis:100%;font-size:15px}
 .campus-preview-caption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding:9px 18px;font-size:12px}
 </style>
 </head>
@@ -730,6 +731,7 @@ kbd{display:inline-block;border:1px solid #a4b3b6;border-radius:4px;padding:1px 
       <a class="campus-preview-fallback" href="https://huggingface.co/datasets/michaelmcneil/rice-open-campus-map-public/blob/main/preview/rice-campus.glb" hidden>Open the map on Hugging Face</a>
     </div>
     <div class="campus-preview-caption">
+      <strong id="campus-preview-building" class="campus-preview-building" aria-live="polite" hidden>Click or tap a building to see its name.</strong>
       <span>Drag to rotate. Scroll or pinch to zoom.</span>
       <span>Rice Open Campus Map · © OpenStreetMap contributors · ODbL 1.0 · USGS 3DEP</span>
     </div>
