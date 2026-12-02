@@ -1,3 +1,4 @@
+import { isRouteOak } from './route-oaks.mjs';
 import { treeTileKey } from './tree-tile-grid.mjs';
 import { liveOakPrototype } from './live-oak.js';
 import * as T from 'three';
@@ -662,7 +663,20 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
     });
     return {tree,size:bounds.getSize(new T.Vector3()),top:bounds.max.y};
   }) : null;
-  for(const [x,z,height,rx,rz] of crowns){
+  const routeOaks = new T.Group();
+  routeOaks.name = 'Lovett and Fondren live oaks';
+  for(const crown of crowns){
+    const [x,z,height,rx,rz] = crown;
+    if (liveOaks && isRouteOak(crown)) {
+      const variant = Math.abs(Math.round(x*13+z*7)) % liveOaks.length;
+      const {tree,size,top} = liveOaks[variant];
+      const oak = tree.clone();
+      oak.position.set(x,elevation(x,z),z);
+      oak.rotation.y = variant*1.93;
+      oak.scale.set(2*rx/size.x,height/top,2*rz/size.z);
+      routeOaks.add(oak);
+      continue;
+    }
     let treeParent = scene;
     if (releasedCrowns) {
       const key = treeTileKey(x, z);
@@ -675,19 +689,6 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
       treeParent = fallbackTrees.get(key);
     }
     const base=elevation(x,z), trunkHeight=height*.43;
-    if (liveOaks && height >= 9 && rx >= 5 && rz >= 5 && Math.abs(z) < 49
-        && ((x > -75 && x < 6) || (x > 148 && x < 208))) {
-      const variant = Math.abs(Math.round(x*13+z*7)) % liveOaks.length;
-      const {tree,size,top} = liveOaks[variant];
-      for (const part of tree.children) {
-        const oak = part.clone();
-        oak.position.set(x,base,z);
-        oak.rotation.y = variant*1.93;
-        oak.scale.set(2*rx/size.x,height/top,2*rz/size.z);
-        treeParent.add(oak);
-      }
-      continue;
-    }
     const trunk=new T.Mesh(branchGeometry,bark);
     trunk.position.set(x,base+trunkHeight*.5,z);
     trunk.scale.set(height*.025,trunkHeight,height*.025);treeParent.add(trunk);
@@ -707,6 +708,7 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
       crown.scale.set(rx*.53,depth,rz*.53);crown.rotation.y=random()*.4;treeParent.add(crown);
     }
   }
+  if (routeOaks.children.length) parent.add(routeOaks);
   for (const tile of fallbackTrees.values()) batchWorld(tile);
   capture?.("vegetation", "Trees", scene.children.slice(treeStart), crowns);
   if (capture) return;

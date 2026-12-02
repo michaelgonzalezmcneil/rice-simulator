@@ -1,10 +1,11 @@
+import { isRouteOak } from '../src/route-oaks.mjs';
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, unlink, writeFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { BufferAttribute, BufferGeometry, Group, Mesh } from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { quadOrigin, mapXZ } from './map-frame.mjs';
+import { quadOrigin, mapXZ, simulatorXZ } from './map-frame.mjs';
 import { treeTileKey } from '../src/tree-tile-grid.mjs';
 
 export async function packTreeTiles(readRelease, placements) {
@@ -27,6 +28,10 @@ export async function packTreeTiles(readRelease, placements) {
   const determinant = a * d - b * c;
   const tiles = new Map();
   const crownTiles = placements.map(({ crown }) => treeTileKey(Number(crown[0].toFixed(3)), Number(crown[1].toFixed(3))));
+  const replacements = new Map();
+  for (const [index,{ crown }] of placements.entries()) {
+    if (isRouteOak(crown.map(value => Number(value.toFixed(3))))) replacements.set(index,0);
+  }
   const crownBuckets = new Map();
   const bucketSize = 16;
   const bucketKey = (x, z) => Math.floor(x / bucketSize) + ',' + Math.floor(z / bucketSize);
@@ -75,15 +80,35 @@ export async function packTreeTiles(readRelease, placements) {
     for (let first = 0; first < position.count; first += stride) {
       let key;
       if (bark) {
-        key = crownTiles[first / stride];
+        const owner = first / stride;
+        if (replacements.has(owner)) continue;
+        key = crownTiles[owner];
       } else {
-        let east = 0, south = 0;
+        let east = 0, south = 0, bottom = Infinity, top = -Infinity;
         for (let vertex = first; vertex < first + stride; vertex++) {
           east += position.getX(vertex);
           south += position.getZ(vertex);
+          const y = position.getY(vertex);
+          bottom = Math.min(bottom,y);
+          top = Math.max(top,y);
         }
-        key = canopyTile(east / stride, south / stride);
+        east /= stride;
+        south /= stride;
         canopyPieces++;
+        // Each source lobe spans 44% of its owner's height. The lobe center is
+        // at most 69% of the measured crown radius from the trunk, so height and
+        // elliptical distance distinguish nearby trees with overlapping crowns.
+        const [x,z] = simulatorXZ(east,south);
+        const owner = [...replacements.keys()].find(index => {
+          const [cx,cz,height,rx,rz] = placements[index].crown;
+          return Math.abs(top-bottom-.44*height) < .001
+            && Math.hypot((x-cx)/rx,(z-cz)/rz) <= .691;
+        });
+        if (owner !== undefined) {
+          replacements.set(owner,replacements.get(owner)+1);
+          continue;
+        }
+        key = canopyTile(east,south);
       }
 
       if (!tiles.has(key)) tiles.set(key, new Map());
@@ -103,6 +128,9 @@ export async function packTreeTiles(readRelease, placements) {
     }
   }
   if (canopyPieces !== placements.length * 8) throw new Error('Unexpected number of canopy pieces in the map release');
+  for (const [owner,count] of replacements) {
+    if (count !== 8) throw new Error(`Expected eight canopy pieces for route oak ${placements[owner].crown.slice(0,2)}; found ${count}`);
+  }
 
   // The exporter uses FileReader to turn a Blob into the final GLB ArrayBuffer.
   globalThis.FileReader ??= class {
