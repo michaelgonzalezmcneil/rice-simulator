@@ -35,7 +35,7 @@
   </form>
   <header class="mast">
     <div class="wordmark"><span class="symbol" aria-hidden="true"><i></i></span><div><strong>Rice Simulator</strong><small>HOUSTON, TEXAS</small></div></div>
-    <div class="mast-actions"><button id="open-menu" class="icon-button" aria-label="Main menu">☰</button><button id="help" class="icon-button" aria-label="Controls" aria-expanded="false">?</button><button id="source-open" class="icon-button source-button" type="button" aria-label="Sources &amp; credits" aria-haspopup="dialog">Sources</button></div>
+    <div class="mast-actions"><button id="map-toggle" class="icon-button" type="button" aria-controls="guide-content" aria-expanded="false">Map</button><button id="open-menu" class="icon-button" aria-label="Main menu">☰</button><button id="help" class="icon-button" aria-label="Controls" aria-expanded="false">?</button><button id="source-open" class="icon-button source-button" type="button" aria-label="Sources &amp; credits" aria-haspopup="dialog">Sources</button></div>
   </header>
   <section class="stage" aria-label="Campus simulator">
     <div id="view"></div>
@@ -51,15 +51,12 @@
     </div>
     <div id="controls" class="controls" hidden>
       <strong>Controls</strong>
-      <dl class="keyboard-help"><dt>Move / steer</dt><dd>W A S D or ↑ ← ↓ →</dd><dt>Look around</dt><dd>Drag the scene</dd><dt>Sprint / brake</dt><dd>Shift / Space</dd><dt>Mount / dismount</dt><dd>E</dd><dt>Start / retry scooter loop</dt><dd>R</dd><dt>Return to Sallyport</dt><dd>Esc</dd></dl>
-      <dl class="touch-help"><dt>Move / steer</dt><dd>Hold the arrows</dd><dt>Look around</dt><dd>Drag the scene</dd><dt>Mount / dismount</dt><dd>Tap Scooter or Dismount</dd><dt>Brake</dt><dd>Hold Brake while riding</dd><dt>Start / retry scooter loop</dt><dd>Open the campus guide</dd></dl>
+      <p class="touch-help">Hold the arrows to move or steer. Drag the scene to look around. Tap Scooter when nearby, or choose Scooter loop to mount at the start.</p>
+      <dl><dt>Move / steer</dt><dd>W A S D or ↑ ← ↓ →</dd><dt>Look around</dt><dd>Drag the scene</dd><dt>Sprint / brake</dt><dd>Shift / Space</dd><dt>Mount / dismount</dt><dd>E</dd><dt>Start / retry scooter loop</dt><dd>R</dd><dt>Return to Sallyport</dt><dd>Esc</dd></dl>
     </div>
     <div id="touch" class="touch">
       <div class="dpad"><button data-key="ArrowUp" aria-label="Forward">↑</button><button data-key="ArrowLeft" aria-label="Left">←</button><button data-key="ArrowDown" aria-label="Back">↓</button><button data-key="ArrowRight" aria-label="Right">→</button></div>
-      <div class="touch-actions">
-        <button id="touch-brake" type="button" data-key="Space" hidden>Brake</button>
-        <button id="touch-scooter" type="button">Scooter</button>
-      </div>
+      <div class="ride-actions"><button id="touch-brake" data-key="Space" hidden>Brake</button><button id="touch-scooter">Scooter</button></div>
     </div>
     <div id="error" class="error" role="alert" hidden>The 3D scene needs a browser with WebGL 2 enabled.</div>
     <section id="walk-panel" class="photo-walk" aria-label="Academic Quad photo walk" data-photo-ui hidden>
@@ -89,7 +86,6 @@
     </section>
   </section>
   <aside class="guide" aria-label="Campus guide">
-    <button id="guide-toggle" class="quiet-button" type="button" aria-controls="guide-content" aria-expanded="false">Campus guide</button>
     <div id="guide-content">
       <div class="guide-top"><span class="eyebrow">CAMPUS MAP</span><button id="map-scale" type="button">Whole campus</button></div>
       <canvas id="map" width="560" height="360" role="img" aria-label="Campus map showing your position and residential colleges"></canvas>
@@ -100,15 +96,14 @@
           <optgroup id="landmark-options" label="Campus landmarks"></optgroup>
         </select>
       </label>
-      <button id="walk-open" class="quiet-button guide-walk" type="button" aria-controls="walk-panel" aria-expanded="false">Quad photo walk <span aria-hidden="true">→</span></button>
-      <button id="passport-open" class="quiet-button guide-walk" type="button" aria-haspopup="dialog">Passport</button>
-      <div class="activity">
-        <span class="eyebrow">TIME TRIAL</span>
-        <h2>Quad Scooter Loop</h2>
-        <div class="best"><span>Personal best</span><strong id="best">—</strong></div>
-        <button id="start-race" class="secondary">Start scooter loop <span aria-hidden="true">→</span></button>
-      </div>
+      <button id="passport-open" class="quiet-button" type="button" aria-haspopup="dialog">Passport</button>
+      <div class="best"><span>Scooter loop best</span><strong id="best">—</strong></div>
     </div>
+    <nav class="activities" aria-label="Campus activities">
+      <button id="explore" class="quiet-button" type="button">Explore</button>
+      <button id="walk-open" class="quiet-button" type="button" aria-controls="walk-panel" aria-expanded="false">Quad photo walk</button>
+      <button id="start-race" class="secondary" type="button">Scooter loop</button>
+    </nav>
   </aside>
   <dialog id="passport-dialog" class="source-dialog" aria-labelledby="passport-title">
     <div class="source-heading">

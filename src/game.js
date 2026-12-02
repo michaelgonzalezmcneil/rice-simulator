@@ -27,7 +27,7 @@ function startupError(message, error) {
   $('character').hidden=true;
   $('error').textContent = message;
   $('error').hidden = false;
-  for (const id of ['start-race', 'walk-open', 'passport-open', 'source-open']) $(id).disabled = true;
+  for (const id of ['explore', 'start-race', 'walk-open', 'map-toggle', 'passport-open', 'source-open']) $(id).disabled = true;
   $('hud').hidden = true;
   $('touch').hidden = true;
 }
@@ -133,16 +133,10 @@ function run(quad) {
 
   function resetRace() {
     race='idle';checkpoint=0;gates.forEach(g=>g.visible=false);
-    $('race-hud').hidden=true;$('start-race').firstChild.nodeValue='Start scooter loop ';
+    $('race-hud').hidden=true;$('start-race').textContent='Scooter loop';
   }
-  const guideToggle = $('guide-toggle');
-  function setGuideOpen(open) {
-    guideToggle.setAttribute('aria-expanded', String(open));
-  }
-  guideToggle.onclick = () => setGuideOpen(guideToggle.getAttribute('aria-expanded') === 'false');
-  $('walk-open').addEventListener('click', () => setGuideOpen(false));
-
   function goHome() {
+    setMapOpen(false);
     fieldGuide.closeWalk();fieldGuide.showArrival();
     resetRace();mounted=false;pos.set(...spawn);parked.set(spawn[0]+7,2.2);
     speed=0;heading=0;yaw=0;pitch=.12;
@@ -154,8 +148,7 @@ function run(quad) {
     $('race-next').textContent=`Next · ${route[checkpoint+1][2]}`;
   }
   function startRace() {
-    setGuideOpen(false);
-    clearInput();
+    closeOverlays();clearInput();
     fieldGuide.closeWalk();fieldGuide.showArrival();
     focusScene();
     pos.set(route[0][0],route[0][1]);
@@ -164,7 +157,7 @@ function run(quad) {
     cameraAngle=heading;cameraPitch=pitch;visualHeading=heading;
     race='ready';
     $('race-hud').hidden=false;$('clock').textContent=format(0);
-    $('start-race').firstChild.nodeValue='Restart scooter loop ';
+    $('start-race').textContent='Retry loop';
     showCheckpoint();$('race-next').textContent='Accelerate to start';
   }
   function toggleScooter() {
@@ -176,6 +169,25 @@ function run(quad) {
     }
   }
   function focusScene() { renderer.domElement.focus({preventScroll:true}); }
+  const mapToggle=$('map-toggle');
+  function setMapOpen(open) {
+    mapToggle.setAttribute('aria-expanded',String(open));
+  }
+  mapToggle.onclick=()=>setMapOpen(mapToggle.getAttribute('aria-expanded')==='false');
+  function setHelpOpen(open) {
+    $('controls').hidden=!open;
+    $('help').setAttribute('aria-expanded',String(open));
+  }
+  function closeOverlays() {
+    setMapOpen(false);
+    setHelpOpen(false);
+  }
+  $('walk-open').addEventListener('click',closeOverlays);
+  $('explore').onclick=()=>{
+    closeOverlays();
+    fieldGuide.closeWalk();fieldGuide.showArrival();
+    resetRace();clearInput();focusScene();
+  };
   const passportDialog = $('passport-dialog');
   const recordCollegeVisit = installPassport(passportDialog, $('passport-open'), $('passport-announcement'), clearInput);
   const directory=$('destinations');
@@ -209,19 +221,16 @@ function run(quad) {
   );
   directory.onchange=()=>{
     if(directory.value==='')return;
-    setGuideOpen(false);
     const [name,,x,z,angle]=destinations[Number(directory.value)];
     fieldGuide.closeWalk();
+    setMapOpen(false);
     goTo(x,z,angle);
     fieldGuide.showArrival(name);
     directory.value='';
   };
   $('start-race').onclick=startRace;
-  $('help').onclick=()=>{
-    const panel=$('controls');panel.hidden=!panel.hidden;
-    $('help').setAttribute('aria-expanded',String(!panel.hidden));
-  };
-  $('touch-scooter').onclick=toggleScooter;
+  $('help').onclick=()=>setHelpOpen($('controls').hidden);
+  $('touch-scooter').onclick=()=>{fieldGuide.exitPhotoView();toggleScooter();};
   let screen='title',menuSince=performance.now();
   const portraitLight=new T.PointLight(0xffedd8,14,7,2);
   portraitLight.position.set(48.4,elevation(46,0)+3,1.8);scene.add(portraitLight);
@@ -230,7 +239,7 @@ function run(quad) {
     if(screen==='play' && next!=='play')menuSince=performance.now();
     if(next==='play' && race==='running')started+=performance.now()-menuSince;
     screen=next;app.dataset.screen=next;
-    clearInput();$('controls').hidden=true;$('help').setAttribute('aria-expanded','false');
+    clearInput();closeOverlays();
     $('title-menu').hidden=next!=='title';$('character').hidden=next!=='character';
     if(next!=='play')fieldGuide.closeWalk();
     if(next==='character')restoreLook();
@@ -315,7 +324,7 @@ function run(quad) {
     return Math.abs(crossZ*forwardX-crossX*forwardZ)<gateHalfWidth-gatePostWidth/2;
   }
   function simulate(dt, now) {
-    if(fieldGuide.sourcesOpen)clearInput();
+    if(passportDialog.open || fieldGuide.sourcesOpen)clearInput();
     const forward=Number(has('KeyW','ArrowUp'))-Number(has('KeyS','ArrowDown'));
     const turn=Number(has('KeyD','ArrowRight'))-Number(has('KeyA','ArrowLeft'));
     if(forward||turn)fieldGuide.exitPhotoView();
@@ -328,7 +337,7 @@ function run(quad) {
       move(Math.cos(heading)*speed*dt,Math.sin(heading)*speed*dt);
       const distance=Math.hypot(pos.x-previousX,pos.y-previousZ);
       for(const wheel of vehicle.userData.wheels)wheel.rotation.z-=Math.sign(speed)*distance/vehicle.userData.wheelRadius;
-      if(race==='ready'&&forward!==0){
+      if(race==='ready'&&forward>0&&!has('Space')){
         race='running';started=now;showCheckpoint();
       }
     } else if(forward||turn){
@@ -351,8 +360,8 @@ function run(quad) {
             try{localStorage.setItem('rice-quad-scooter-best',String(best));}catch{}
           }
           $('race-progress').textContent=record?'NEW PERSONAL BEST':'LAP COMPLETE';
-          $('race-next').textContent='Press R to ride again';
-          $('start-race').firstChild.nodeValue='Ride again ';
+          $('race-next').textContent='Loop complete';
+          $('start-race').textContent='Ride again';
         }
       }
     }
