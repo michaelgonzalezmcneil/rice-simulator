@@ -294,7 +294,11 @@ function run(quad, paving) {
   function setScreen(next){
     if(screen==='play' && next!=='play')menuSince=performance.now();
     if(next==='play' && race==='running')started+=performance.now()-menuSince;
-    screen=next;app.dataset.screen=next;
+    screen=next;
+    renderer.domElement.tabIndex=next==='play'?0:-1;
+    // Focus the already visible canvas before changing the layout of the HUD.
+    if(next==='play')renderer.domElement.focus({preventScroll:true});
+    app.dataset.screen=next;
     clearInput();closeOverlays();
     $('title-menu').hidden=next!=='title';$('character').hidden=next!=='character';
     if(next==='play')updateCampusWeather($('campus-weather'));
@@ -303,11 +307,9 @@ function run(quad, paving) {
       chat.close(false);
     }
     if(next==='character')restoreLook();
-    renderer.domElement.tabIndex=next==='play'?0:-1;
-    resize();
-    if(next==='play')renderer.domElement.focus({preventScroll:true});
-    else if(next==='title')$('play').focus({preventScroll:true});
-    else $('character-title').focus({preventScroll:true});
+    updateCameraProjection();
+    if(next==='title')$('play').focus({preventScroll:true});
+    else if(next==='character')$('character-title').focus({preventScroll:true});
   }
   const resources = document.querySelector('.title-resources');
   for (const id of ['source-dialog','campus-preview']) {
@@ -487,17 +489,31 @@ function run(quad, paving) {
     const difference=Math.atan2(Math.sin(target-current),Math.cos(target-current));
     return current+difference*amount;
   }
-  function resize(){
-    const {clientWidth:w,clientHeight:h}=$('view');
-    if(!w||!h)return;
-    camera.clearViewOffset();camera.aspect=w/h;
-    if(screen==='character'){
-      const portrait=w<=650 && h>w;
-      camera.setViewOffset(w,h,portrait?0:-w*.17,portrait?h*.235:0,w,h);
+  const view = $('view');
+  let viewWidth = 0, viewHeight = 0;
+  function updateCameraProjection() {
+    if (!viewWidth || !viewHeight) return;
+    camera.clearViewOffset();
+    camera.aspect = viewWidth / viewHeight;
+    if (screen === 'character') {
+      const portrait = viewWidth <= 650 && viewHeight > viewWidth;
+      camera.setViewOffset(viewWidth, viewHeight, portrait ? 0 : -viewWidth * .17,
+        portrait ? viewHeight * .235 : 0, viewWidth, viewHeight);
     }
-    camera.updateProjectionMatrix();renderer.setSize(w,h,false);
+    camera.updateProjectionMatrix();
   }
-  new ResizeObserver(resize).observe($('view'));resize();
+  function resize(width, height) {
+    if (!width || !height || (width === viewWidth && height === viewHeight)) return;
+    viewWidth = width;
+    viewHeight = height;
+    updateCameraProjection();
+    renderer.setSize(width, height, false);
+  }
+  new ResizeObserver(([{ contentRect }]) => {
+    resize(Math.round(contentRect.width), Math.round(contentRect.height));
+  }).observe(view);
+  resize(view.clientWidth, view.clientHeight);
+  let prepareWalkingView = true;
   function frame(now){
     const dt=Math.min((now-last)/1000,.05);last=now;
     updateSky(new Date());
@@ -505,6 +521,17 @@ function run(quad, paving) {
     sky.material.uniforms.time.value=reduceMotion?0:now*.000015;
     portraitLight.visible=screen==='character';
     if(screen!=='play'){
+      if (prepareWalkingView && screen === 'title') {
+        prepareWalkingView = false;
+        // Prepare the walking camera's GPU resources without drawing a second full frame.
+        renderer.setScissor(0, 0, 1, 1);
+        renderer.setScissorTest(true);
+        try {
+          renderWalkingView(now, 0, daylight, true);
+        } finally {
+          renderer.setScissorTest(false);
+        }
+      }
       marker.visible = false;
       const editor=screen==='character';
       player.group.visible=editor;vehicle.visible=false;blob.visible=editor;
@@ -514,7 +541,7 @@ function run(quad, paving) {
         player.group.position.set(46,ground,0);player.group.rotation.y=.09;
         player.pose();
         contactShadow(46,0,ground);
-        const portrait=camera.aspect<1 && $('view').clientWidth<=650;
+        const portrait=camera.aspect<1 && viewWidth<=650;
         camera.position.set(46+(portrait?4.25:2.93),ground+1.28,.44);
         camera.lookAt(46,ground+.99,0);updateLamps(46,0,daylight);
       }else{
@@ -524,9 +551,12 @@ function run(quad, paving) {
       }
       sky.position.copy(camera.position);renderer.render(scene,camera);return;
     }
-    player.group.visible=true;vehicle.visible=true;blob.visible=true;
+    prepareWalkingView = false;
+    renderWalkingView(now, dt, daylight);
+  }
+  function renderWalkingView(now, dt, daylight, preparing = false) {
     if(race==='ready'||race==='running')gates[checkpoint].visible=true;
-    simulate(dt,now);
+    if (!preparing) simulate(dt,now);
     const orbitBlend=1-Math.exp(-dt*13);
     cameraAngle=dampAngle(cameraAngle,yaw+(mounted?heading:0),orbitBlend);
     cameraPitch=T.MathUtils.lerp(cameraPitch,pitch,orbitBlend);
@@ -576,7 +606,7 @@ function run(quad, paving) {
       marker.visible = Math.hypot(x-pos.x,z-pos.y)>4 && !photo;
       marker.position.set(x,elevation(x,z)+.245,z);
     }
-    if(now-lastMap>50){
+    if(!preparing && now-lastMap>50){
       passport.recordVisit(pos.x,pos.y);
       fieldGuide.update(pos.x,pos.y);
       const viewHeading = photo ? Math.atan2(photo.target[1]-pos.y,photo.target[0]-pos.x) : cameraAngle;
@@ -584,7 +614,7 @@ function run(quad, paving) {
       if(mapToggle.getAttribute('aria-expanded')==='true' || collegeWaypoint) drawMap();
       lastMap=now;
     }
-    if (screen === 'play' && campusSettled) updateTrees(now, pos.x, pos.y);
+    if (!preparing && campusSettled) updateTrees(now, pos.x, pos.y);
     updateLamps(pos.x,pos.y,daylight);
     renderer.render(scene,camera);
   }
@@ -594,6 +624,7 @@ function run(quad, paving) {
   loadReleasedCampus(paving).then(campus => {
     scene.add(campus);
     scene.remove(quad, ...fallbackLayers);
+    prepareWalkingView = true;
     app.dataset.campusMap = 'released';
   }).catch(error => {
     app.dataset.campusMap = 'fallback';
