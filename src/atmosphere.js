@@ -1,17 +1,17 @@
 import * as T from 'three';
 
-export function daylight(scene, renderer) {
-  const horizon = new T.Color(0xc8e3db);
+export function twilight(scene, renderer) {
+  const horizon = new T.Color(0x5a6489);
   scene.fog = new T.FogExp2(horizon, .0041);
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.16;
+  renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
 
-  scene.add(new T.HemisphereLight(0xd4e9ff, 0xc4a571, 1.75));
-  const sun = new T.DirectionalLight(0xffe5b7, 2.4);
+  scene.add(new T.HemisphereLight(0xb9c7ff, 0x978678, .93));
+  const sun = new T.DirectionalLight(0xf6c8a4, .76);
   sun.position.set(-14, 96, -91);
   sun.target.position.set(80, 0, 12);
   sun.castShadow = true;
@@ -26,8 +26,8 @@ export function daylight(scene, renderer) {
     side:T.BackSide, depthWrite:false, fog:false,
     uniforms:{
       horizon:{value:horizon},
-      zenith:{value:new T.Color(0x68b4dd)},
-      cloudColor:{value:new T.Color(0xfff6dc)},
+      zenith:{value:new T.Color(0x202f61)},
+      cloudColor:{value:new T.Color(0x74789c)},
       time:{value:0}
     },
     vertexShader:`
@@ -55,7 +55,14 @@ export function daylight(scene, renderer) {
         float billow=noise(p)*.58+noise(p*2.03)*.25+noise(p*4.13)*.12+noise(p*8.15)*.05;
         float clouds=smoothstep(.52,.71,billow)*smoothstep(.025,.24,height);
         vec3 cloud=mix(horizon*.80,cloudColor,smoothstep(.53,.81,billow));
-        color=mix(color,cloud,clouds*.96);
+        color=mix(color,cloud,clouds*.34);
+        // Sample direction space so stars stay fixed when the camera turns.
+        vec2 stars=d.xz/(1.+height)*380.;
+        vec2 cell=floor(stars);
+        vec2 offset=vec2(hash(cell),hash(cell+19.7))*.72+.14;
+        float radius=length(fract(stars)-offset);
+        float star=(1.-smoothstep(.04,.19,radius))*step(.992,hash(cell+61.1));
+        color+=vec3(.60,.70,.92)*star*smoothstep(.04,.24,height)*(1.-clouds);
         gl_FragColor=vec4(color,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

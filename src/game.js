@@ -1,20 +1,47 @@
 import * as T from 'three';
 import campus from './campus.json';
-import { daylight } from './atmosphere.js';
+import { twilight } from './atmosphere.js';
 import { avatar, scooter, blocked, box, createWorld, route, spawn } from './world.js';
 import { elevation } from './terrain.js';
 
 const $ = (id) => document.getElementById(id);
 let renderer;
-try {
-  renderer = new T.WebGLRenderer({antialias:true});
-} catch {
+const loading = $('loading');
+const app = document.querySelector('.app');
+function startupError(message, error) {
+  if (error) console.error(error);
+  loading.remove();
+  app.inert = false;
+  $('error').textContent = message;
   $('error').hidden = false;
   $('start-race').disabled = true;
   $('hud').hidden = true;
   $('touch').hidden = true;
 }
-if (renderer) run();
+
+// Let the browser paint the lightweight title before WebGL setup occupies the main thread.
+requestAnimationFrame(() => {
+  requestAnimationFrame(() => {
+    try {
+      renderer = new T.WebGLRenderer({antialias:true});
+    } catch (error) {
+      startupError('The 3D scene needs a browser with WebGL 2 enabled.', error);
+      return;
+    }
+    loading.dataset.stage = 'scene';
+    requestAnimationFrame(() => {
+      try {
+        run();
+        app.inert = false;
+        loading.dataset.stage = 'ready';
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) loading.remove();
+        else loading.addEventListener('transitionend', () => loading.remove(), {once:true});
+      } catch (error) {
+        startupError('The campus could not load. Reload the page to try again.', error);
+      }
+    });
+  });
+});
 
 function run() {
   const scene = new T.Scene();
@@ -23,11 +50,11 @@ function run() {
   $('view').append(renderer.domElement);
   renderer.domElement.tabIndex=0;
   renderer.domElement.setAttribute('aria-label','3D campus. Use W A S D or arrow keys to move.');
-  const sky = daylight(scene, renderer);
+  const sky = twilight(scene, renderer);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  createWorld(scene);
+  const updateLamps = createWorld(scene);
 
-  const player=avatar(), vehicle=scooter(), parked=new T.Vector2(-16,2.2);
+  const player=avatar(), vehicle=scooter(), parked=new T.Vector2(spawn[0]+7,2.2);
   scene.add(player.group,vehicle);
   const blob = new T.Mesh(new T.CircleGeometry(0.59,24),new T.MeshBasicMaterial({color:0x252e27,transparent:true,opacity:.25,depthWrite:false}));
   blob.rotation.x=-Math.PI/2;scene.add(blob);
@@ -52,7 +79,7 @@ function run() {
   const map=$('map'), mapCtx=map.getContext('2d');
   const mapBase=document.createElement('canvas');mapBase.width=map.width;mapBase.height=map.height;
   const base=mapBase.getContext('2d');
-  const mapX=x=>68+x*1.98, mapY=z=>180+z*2.45;
+  const mapX=x=>126+x*1.76, mapY=z=>180+z*2.45;
   function trace(ctx,points) {
     ctx.beginPath();
     points.forEach(([x,z],i)=>ctx[i?'lineTo':'moveTo'](mapX(x),mapY(z)));
@@ -68,7 +95,7 @@ function run() {
   trace(base,route);base.setLineDash([9,6]);base.strokeStyle='#647a42';base.lineWidth=4;base.stroke();base.setLineDash([]);
   base.fillStyle='#243d43';base.font='700 19px system-ui';base.textAlign='center';
   for(const [label,x,z] of [['SALLYPORT',17,56],['THE QUAD',104,-5],['FONDREN',215,29]])base.fillText(label,mapX(x),mapY(z));
-  let mounted=false, yaw=0, heading=0, speed=0, pitch=.31, dragStart, gait=0;
+  let mounted=false, yaw=0, heading=0, speed=0, pitch=.12, dragStart, gait=0;
   let checkpoint=0, race='idle', started=0, elapsed=0, best;
   try { const time=Number(localStorage.getItem('rice-quad-scooter-best')); if(time>0&&Number.isFinite(time))best=time; } catch {}
   const format=(ms)=>{
@@ -83,8 +110,8 @@ function run() {
     $('race-hud').hidden=true;$('start-race').firstChild.nodeValue='Start scooter loop ';
   }
   function goHome() {
-    resetRace();mounted=false;pos.set(...spawn);parked.set(-16,2.2);
-    speed=0;heading=0;yaw=0;pitch=.31;
+    resetRace();mounted=false;pos.set(...spawn);parked.set(spawn[0]+7,2.2);
+    speed=0;heading=0;yaw=0;pitch=.12;
     cameraAngle=0;cameraPitch=pitch;visualHeading=0;
   }
   function showCheckpoint() {
@@ -101,7 +128,7 @@ function run() {
     race='ready';
     $('race-hud').hidden=false;$('clock').textContent=format(0);
     $('start-race').firstChild.nodeValue='Restart scooter loop ';
-    showCheckpoint();$('race-next').textContent='Pedal to start';
+    showCheckpoint();$('race-next').textContent='Accelerate to start';
   }
   function toggleScooter() {
     if(mounted){
@@ -247,7 +274,7 @@ function run() {
     cameraPitch=T.MathUtils.lerp(cameraPitch,pitch,orbitBlend);
     visualHeading=dampAngle(visualHeading,heading,mounted?1:1-Math.exp(-dt*15));
     const angle=cameraAngle;
-    const distance=mounted?8.1:6.3;
+    const distance=mounted?8.1:5.3;
     const base=elevation(pos.x,pos.y);
     goal.set(pos.x-Math.cos(angle)*distance,base+1.65+Math.sin(cameraPitch)*distance,pos.y-Math.sin(angle)*distance);
     // Keep the camera on the player's side of walls, including the Sallyport wings.
@@ -272,7 +299,9 @@ function run() {
     vehicle.rotation.y=mounted?-heading:0;
     blob.position.set(pos.x,base+.14,pos.y);
     if(now-lastMap>50){drawMap();lastMap=now;}
+    updateLamps(pos.x, pos.y);
     renderer.render(scene,camera);
   }
+  frame(performance.now());
   renderer.setAnimationLoop(frame);
 }

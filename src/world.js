@@ -9,7 +9,7 @@ export const route = [
   [191, 7, 'Fondren Library'], [181, -35, 'Library Walk'],
   [105, -40, 'North Walk'], [39, -23, 'Lovett Hall'], [30, 10, 'Finish']
 ];
-export const spawn = [-23, 0];
+export const spawn = [-44, 0];
 const material = (color) => new T.MeshStandardMaterial({ color, roughness: 0.9 });
 const sand = material(0xe5c9a0), trim = material(0xf6ddba), tile = material(0x934e43);
 const dark = material(0x374451), glass = material(0x334b53);
@@ -194,6 +194,52 @@ function batchWorld(group,pavingGeometry) {
     group.add(batch);
   }
 }
+function pathLamps(scene, parent) {
+  const posts = [[-17,-4.8],[-15,4.8],[14,-6],[18,6],[44,-6],[73,3.5],
+    [97,-7.3],[125,2.4],[153,-8.3],[180,1.4],[196,-9.8],[195,5]];
+  const lantern = new T.MeshBasicMaterial({color:0xffe5aa});
+  const cap = new T.ConeGeometry(.38,.28,4);
+  cap.rotateY(Math.PI / 4);
+  const glow = document.createElement('canvas');
+  glow.width = glow.height = 64;
+  const ink = glow.getContext('2d');
+  const falloff = ink.createRadialGradient(32,32,0,32,32,32);
+  falloff.addColorStop(0,'rgba(255,218,157,.7)');
+  falloff.addColorStop(.25,'rgba(255,186,109,.24)');
+  falloff.addColorStop(1,'rgba(255,166,92,0)');
+  ink.fillStyle = falloff;
+  ink.fillRect(0,0,64,64);
+  const texture = new T.CanvasTexture(glow);
+  texture.colorSpace = T.SRGBColorSpace;
+  const halo = new T.SpriteMaterial({map:texture,blending:T.AdditiveBlending,depthWrite:false});
+  const positions = posts.map(([x,z]) => {
+    const base = elevation(x,z);
+    box(scene,x,base+.15,z,.32,.3,.32,dark);
+    box(scene,x,base+1.73,z,.105,3.35,.105,dark);
+    box(scene,x,base+3.38,z,.42,.13,.42,dark);
+    box(scene,x,base+3.67,z,.34,.48,.34,lantern);
+    const roof = new T.Mesh(cap,dark);
+    roof.position.set(x,base+4,z);scene.add(roof);
+    const sprite = new T.Sprite(halo);
+    sprite.position.set(x,base+3.67,z);sprite.scale.setScalar(2.1);
+    parent.add(sprite);
+    return sprite.position;
+  });
+  // Keep the lighting cost independent of the number of fixtures across campus.
+  const lights = Array.from({length:4}, () => {
+    const light = new T.PointLight(0xffbd79,88,22,2);
+    parent.add(light);
+    return light;
+  });
+  let lastX = Infinity, lastZ = Infinity;
+  return (x,z) => {
+    if (Math.hypot(x-lastX,z-lastZ)<2) return;
+    lastX=x;lastZ=z;
+    const distance = p => (p.x-x)**2+(p.z-z)**2;
+    positions.sort((a,b) => distance(a)-distance(b));
+    lights.forEach((light,i) => light.position.copy(positions[i]));
+  };
+}
 export function createWorld(parent) {
   const scene = new T.Group();
   parent.add(scene);
@@ -315,7 +361,9 @@ export function createWorld(parent) {
     box(scene,x,base+.54,z,2.2,.17,.58,bark);
     for(const u of [-.8,.8])box(scene,x+u,base+.25,z,.17,.5,.47,dark);
   }
+  const updateLamps = pathLamps(scene,parent);
   batchWorld(scene,paving);
+  return updateLamps;
 }
 export function avatar() {
   const group=new T.Group(), coat=material(0x24548b), jeans=material(0x232d40), skin=material(0xd7a17b);
