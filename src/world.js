@@ -281,13 +281,17 @@ export function createWorld(parent) {
     const dapple=Math.sin(x*.17+z*.11)*Math.cos(z*.24)+.45*Math.sin(x*.81-z*.43);
     return color.clone().multiplyScalar(1+dapple*.09);
   }));
-  const pathTiles=new Map();
+  const pathTiles=new Map(),pathSurfaces=[];
   const pavement = {asphalt:material(0x60626a), concrete:material(0xcac5b8),
     paving_stones:material(0xb2856c), wood:material(0x9c846a), gravel:material(0xb7ab91),
     grass:material(0x839b64), sand};
   function pave(a,b,width,offset,finish=sand){
     const geometry=walkway(a,b,width,offset);
     if(!geometry)return;
+    const points=geometry.attributes.position,last=points.count-1;
+    const row=geometry.parameters.widthSegments;
+    const corners=[0,row,last,last-row].map(i=>[points.getX(i),points.getZ(i)]);
+    pathSurfaces.push([corners,[],offset]);
     const key=Math.floor((a[0]+b[0])/256)+','+Math.floor((a[1]+b[1])/256)+','+finish.id;
     if(!pathTiles.has(key))pathTiles.set(key,{geometries:[],finish});
     pathTiles.get(key).geometries.push(geometry);
@@ -494,58 +498,9 @@ export function createWorld(parent) {
   collegeSigns(scene);
   const updateLamps = pathLamps(scene,parent);
   batchWorld(scene);
-  return updateLamps;
-}
-export function avatar() {
-  const group=new T.Group(), coat=material(0x304b78), jeans=material(0x263346);
-  const skin=material(0xd7a17b), hair=material(0x35271f), sole=material(0xe2d6bd);
-  function oval(parent,mat,x,y,z,rx,ry,rz) {
-    const mesh=new T.Mesh(new T.SphereGeometry(1,12,9),mat);
-    mesh.scale.set(rx,ry,rz);mesh.position.set(x,y,z);parent.add(mesh);return mesh;
-  }
-  const left=new T.Group(),right=new T.Group();
-  for(const [leg,z] of [[left,-.16],[right,.16]]){
-    leg.position.set(0,.84,z);group.add(leg);
-    oval(leg,jeans,0,-.29,0,.128,.38,.13);
-    oval(leg,jeans,-.008,-.57,0,.105,.23,.107);
-    oval(leg,sole,.048,-.749,0,.173,.087,.114);
-  }
-  const torso=new T.Group();group.add(torso);
-  const shape=new T.LatheGeometry([
-    new T.Vector2(.82,.83),new T.Vector2(.95,.89),new T.Vector2(1,1.26),
-    new T.Vector2(1.06,1.38),new T.Vector2(.76,1.46),new T.Vector2(.38,1.48)
-  ],16);
-  const shirt=new T.Mesh(shape,coat);shirt.scale.set(.2,1,.31);torso.add(shirt);
-  oval(group,skin,0,1.48,0,.105,.14,.105);
-  const head=oval(group,skin,.014,1.69,0,.165,.213,.152);
-  const eyes=material(0x302627);
-  for(const z of [-.065,.065])oval(head,eyes,.85,.07,z/.152,.09,.055,.095);
-  oval(head,skin,1,-.08,0,.19,.13,.15);
-  const scalp=new T.Mesh(new T.SphereGeometry(1,14,8,0,Math.PI*2,0,1.5),hair);
-  scalp.position.set(-.014,1.744,0);scalp.scale.set(.177,.177,.162);group.add(scalp);
-  const longHair=oval(group,hair,-.104,1.61,0,.112,.18,.163);
-  const hood=oval(torso,coat,-.12,1.415,0,.15,.105,.23);
-  const cords=[-.062,.062].map(z=>box(torso,.170,1.397,z,.012,.083,.009,sole));
-  const label=document.createElement('canvas');label.width=384;label.height=128;
-  const ink=label.getContext('2d');ink.fillStyle='white';ink.textAlign='center';ink.font='bold 105px Georgia';ink.fillText('RICE',192,103);
-  const logoMat=new T.MeshBasicMaterial({map:new T.CanvasTexture(label),transparent:true,depthWrite:false});
-  const logo=new T.Mesh(new T.PlaneGeometry(.41,.137),logoMat);
-  logo.position.set(.215,1.276,0);logo.rotation.y=Math.PI/2;torso.add(logo);
-  const sleeves=[];
-  const arms=[-.36,.36].map(z=>{
-    const arm=new T.Group();arm.position.set(.01,1.38,z);group.add(arm);
-    oval(arm,skin,.005,-.245,0,.079,.246,.075);
-    const sleeve=oval(arm,coat,0,-.17,0,.104,.23,.097);sleeves.push(sleeve);return arm;
-  });
-  function dress(profile){
-    const hoodie=profile.top==='Hoodie',female=profile.body==='Female';
-    coat.color.set(profile.color);hair.color.set(profile.hair);
-    logoMat.color.set(coat.color.getHSL({}).l>.48?0x162c49:0xfff5e1);
-    torso.scale.z=female?.87:1;group.scale.y=female?.96:1;
-    longHair.visible=female;hood.visible=hoodie;cords.forEach(c=>c.visible=hoodie);
-    sleeves.forEach(s=>{s.scale.y=hoodie?.23:.133;s.position.y=hoodie?-.17:-.072;});
-  }
-  return {group,left,right,arms,dress};
+  const topPath=polygonIndex(pathSurfaces.sort((a,b)=>b[2]-a[2]));
+  const groundHeight=(x,z)=>elevation(x,z)+(topPath(x,z)?.[2]??0);
+  return {updateLamps,groundHeight};
 }
 export function scooter() {
   const vehicle=new T.Group();

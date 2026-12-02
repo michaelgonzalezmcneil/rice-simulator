@@ -35,7 +35,8 @@ Accelerate to start the timer and pass all seven gates in order. Your personal b
 | Path | Purpose |
 | --- | --- |
 | `src/game.js` | Input, movement, camera, minimap, and time trial |
-| `src/world.js` | Campus geometry, collision, character, and scooter |
+| `src/world.js` | Campus geometry, walkable surfaces, and scooter |
+| `src/avatar.js` | Character model, clothing, and articulated walking and riding poses |
 | `src/atmosphere.js` | Sky, fog, dusk lighting, and shadows |
 | `src/terrain.js`, `src/terrain.json` | Terrain mesh, elevation sampler, and 4-meter campus grid |
 | `src/campus.json` | Projected OpenStreetMap buildings, paths, and green spaces |

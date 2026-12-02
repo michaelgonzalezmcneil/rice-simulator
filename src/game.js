@@ -2,7 +2,8 @@ import * as T from 'three';
 import campus from './campus.json';
 import { characterEditor } from './character.js';
 import { campusSky, solarElevation } from './atmosphere.js';
-import { avatar, scooter, box, createWorld, route, spawn } from './world.js';
+import { avatar } from './avatar.js';
+import { scooter, box, createWorld, route, spawn } from './world.js';
 import { blocked, placeName } from './geography.js';
 import { campusMap } from './campus-map.js';
 import { elevation } from './terrain.js';
@@ -58,12 +59,24 @@ function run() {
   renderer.domElement.setAttribute('aria-label','3D campus. Use W A S D or arrow keys to move.');
   const {sky,update:updateSky}=campusSky(scene,renderer);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const updateLamps = createWorld(scene);
+  const {updateLamps,groundHeight}=createWorld(scene);
 
   const player=avatar(), vehicle=scooter(), parked=new T.Vector2(spawn[0]+7,2.2);
   scene.add(player.group,vehicle);
-  const blob = new T.Mesh(new T.CircleGeometry(0.59,24),new T.MeshBasicMaterial({color:0x252e27,transparent:true,opacity:.25,depthWrite:false}));
+  const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=64;
+  const ink=shadowCanvas.getContext('2d'),fade=ink.createRadialGradient(32,32,1,32,32,32);
+  fade.addColorStop(0,'rgba(29,30,42,.42)');fade.addColorStop(.52,'rgba(29,30,42,.23)');fade.addColorStop(1,'rgba(29,30,42,0)');
+  ink.fillStyle=fade;ink.fillRect(0,0,64,64);
+  const blob=new T.Mesh(new T.PlaneGeometry(.72,.56),new T.MeshBasicMaterial({
+    map:new T.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2
+  }));
   blob.rotation.x=-Math.PI/2;scene.add(blob);
+  function contactShadow(x,z,height){
+    const slopeX=(groundHeight(x+.2,z)-groundHeight(x-.2,z))/.4;
+    const slopeZ=(groundHeight(x,z+.2)-groundHeight(x,z-.2))/.4;
+    blob.rotation.set(-Math.PI/2-Math.atan(slopeZ),-Math.atan(slopeX),0);
+    blob.position.set(x,height+.018,z);
+  }
   const gates=route.slice(1).map(([x,z],i)=>{
     const group=new T.Group();
     const previous=route[i];
@@ -89,7 +102,7 @@ function run() {
     $('map-scale').textContent=wide?'Nearby':'Whole campus';
     drawMap();
   };
-  let mounted=false, yaw=0, heading=0, speed=0, pitch=.12, dragStart, gait=0;
+  let mounted=false, yaw=0, heading=0, speed=0, pitch=.12, dragStart, gait=0, strideAmount=0;
   let checkpoint=0, race='idle', started=0, elapsed=0, best;
   try { const time=Number(localStorage.getItem('rice-quad-scooter-best')); if(time>0&&Number.isFinite(time))best=time; } catch {}
   const format=(ms)=>{
@@ -265,15 +278,9 @@ function run() {
     $('ride-hint').hidden=!mounted&&pos.distanceTo(parked)>=3.4||race==='running'||race==='ready';
     $('ride-text').textContent=mounted?'Dismount':'Ride scooter';
     $('touch-scooter').textContent=mounted?'Dismount':'Scooter';
-    const stride=forward||turn?Math.sin(gait)*.64:0;
-    player.left.position.set(mounted?-.19:0,.84,mounted?-.055:-.16);
-    player.right.position.set(mounted?.16:0,.84,mounted?.055:.16);
-    player.left.rotation.z=mounted?.09:stride;
-    player.right.rotation.z=mounted?-.09:-stride;
-    player.arms.forEach((arm,i)=>{
-      arm.position.z=(i===0?-1:1)*(mounted?.255:.36);
-      arm.rotation.z=mounted?1.09:(i===0?-stride:stride)*.7;
-    });
+    const moving=!mounted && Math.hypot(pos.x-previousX,pos.y-previousZ)>.001;
+    strideAmount=T.MathUtils.damp(strideAmount,moving?1:0,14,dt);
+    player.pose(gait,strideAmount,mounted);
   }
 
   function drawMap(){
@@ -310,12 +317,10 @@ function run() {
       player.group.visible=editor;vehicle.visible=false;blob.visible=editor;
       gates.forEach(g=>g.visible=false);
       if(editor){
-        const ground=elevation(46,0);
+        const ground=groundHeight(46,0);
         player.group.position.set(46,ground,0);player.group.rotation.y=.09;
-        player.left.position.set(0,.84,-.16);player.right.position.set(0,.84,.16);
-        player.left.rotation.z=player.right.rotation.z=0;
-        player.arms.forEach((arm,i)=>{arm.position.z=i?.32:-.32;arm.rotation.z=0;});
-        blob.position.set(46,ground+.14,0);
+        player.pose();
+        contactShadow(46,0,ground);
         const portrait=camera.aspect<1 && $('view').clientWidth<=650;
         camera.position.set(46+(portrait?4.25:2.93),ground+1.28,.44);
         camera.lookAt(46,ground+.99,0);updateLamps(46,0,daylight);
@@ -335,7 +340,7 @@ function run() {
     visualHeading=dampAngle(visualHeading,heading,mounted?1:1-Math.exp(-dt*15));
     const angle=cameraAngle;
     const distance=mounted?8.1:5.3;
-    const base=elevation(pos.x,pos.y);
+    const base=groundHeight(pos.x,pos.y);
     goal.set(pos.x-Math.cos(angle)*distance,base+1.65+Math.sin(cameraPitch)*distance,pos.y-Math.sin(angle)*distance);
     // Keep the camera on the player's side of walls, including the Sallyport wings.
     for(let t=.1;t<=1.01;t+=.1) {
@@ -354,9 +359,9 @@ function run() {
     player.group.position.set(pos.x,base+(mounted?.23:0),pos.y);
     player.group.rotation.y=-visualHeading;
     const [sx,sz]=mounted?[pos.x,pos.y]:[parked.x,parked.y];
-    vehicle.position.set(sx,elevation(sx,sz),sz);
+    vehicle.position.set(sx,groundHeight(sx,sz),sz);
     vehicle.rotation.y=mounted?-heading:0;
-    blob.position.set(pos.x,base+.14,pos.y);
+    contactShadow(pos.x,pos.y,base);
     if(now-lastMap>50){drawMap();lastMap=now;}
     updateLamps(pos.x,pos.y,daylight);
     renderer.render(scene,camera);
