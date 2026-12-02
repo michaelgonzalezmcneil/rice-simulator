@@ -266,7 +266,7 @@ export function createWorld(parent) {
   parent.add(scene);
   box(scene,480,-9,0,3000,1,2300,backdrop);
   const turf = {
-    grass:garden, pitch:new T.Color(0x668d52), track:new T.Color(0x926e5d),
+    water:new T.Color(0x508f9e), grass:garden, pitch:new T.Color(0x668d52), track:new T.Color(0x926e5d),
     stadium:new T.Color(0x929589), parking:new T.Color(0x787c7e)
   };
   const grounds=polygonIndex([
@@ -280,27 +280,32 @@ export function createWorld(parent) {
     return color.clone().multiplyScalar(1+dapple*.09);
   }));
   const pathTiles=new Map();
-  function pave(a,b,width,offset){
+  const pavement = {asphalt:material(0x60626a), concrete:material(0xcac5b8),
+    paving_stones:material(0xb2856c), wood:material(0x9c846a), gravel:material(0xb7ab91),
+    grass:material(0x839b64), sand};
+  function pave(a,b,width,offset,finish=sand){
     const geometry=walkway(a,b,width,offset);
     if(!geometry)return;
-    const key=Math.floor((a[0]+b[0])/256)+','+Math.floor((a[1]+b[1])/256);
-    if(!pathTiles.has(key))pathTiles.set(key,[]);
-    pathTiles.get(key).push(geometry);
+    const key=Math.floor((a[0]+b[0])/256)+','+Math.floor((a[1]+b[1])/256)+','+finish.id;
+    if(!pathTiles.has(key))pathTiles.set(key,{geometries:[],finish});
+    pathTiles.get(key).geometries.push(geometry);
   }
-  for(const [type,points] of campus.paths)for(let i=1;i<points.length;i++){
+  for(const [type,points,surfaceTag] of campus.paths)for(let i=1;i<points.length;i++){
     const road=['service','residential','unclassified','living_street'].includes(type);
-    pave(points[i-1],points[i],road?5.4:2.6,.07);
+    const finish=pavement[surfaceTag]??(['fine_gravel','unpaved','dirt'].includes(surfaceTag)?pavement.gravel:road?pavement.asphalt:sand);
+    pave(points[i-1],points[i],road?5.4:2.6,.07,finish);
   }
   pave([10,0],[30,-1.6],17,.095);
   pave([-63,0],[198,-5],6.6,.10);
   for(let i=1;i<route.length;i++)pave(route[i-1],route[i],3.05,.13);
-  for(const paths of pathTiles.values()){
-    const paving=mergeGeometries(paths);paving.computeVertexNormals();
-    const mesh=new T.Mesh(paving,sand);
+  for(const {geometries,finish} of pathTiles.values()){
+    const paving=mergeGeometries(geometries);paving.computeVertexNormals();
+    const mesh=new T.Mesh(paving,finish);
     mesh.receiveShadow=true;parent.add(mesh);
   }
 
-  for(const [name,height,p,holes] of campus.buildings) {
+  const roofByBuilding=new Map(campus.roofs.map(([id,points,indices])=>[id,{points,indices}]));
+  for(const [index,[name,height,p,holes]] of campus.buildings.entries()) {
     if(name==='Lovett Hall') continue;
     const first=scene.children.length;
     const isLibrary=name==='Fondren Library';
@@ -310,6 +315,20 @@ export function createWorld(parent) {
     const wall = modern?buffBrick:dorm?warmBrick:brick[2];
     surface(scene,p,wall,h+3,-3,holes);
     surface(scene,p,trim,.32,h,holes);
+    const roof=roofByBuilding.get(index);
+    if(roof){
+      const geometry=new T.BufferGeometry();
+      geometry.setAttribute('position',new T.Float32BufferAttribute(roof.points.flat(),3));
+      const faces=[];
+      for(let i=0;i<roof.indices.length;i+=3){
+        const [a,b,c]=roof.indices.slice(i,i+3);
+        const [u,,v]=roof.points[a],[m,,n]=roof.points[b],[q,,r]=roof.points[c];
+        if((n-v)*(q-u)-(m-u)*(r-v)>0)faces.push(a,b,c);
+        else faces.push(a,c,b);
+      }
+      geometry.setIndex(faces);geometry.computeVertexNormals();
+      const mesh=new T.Mesh(geometry,tile);mesh.position.y=h+.33;scene.add(mesh);
+    }
     const minX=Math.min(...p.map(q=>q[0])), maxX=Math.max(...p.map(q=>q[0]));
     const minZ=Math.min(...p.map(q=>q[1])), maxZ=Math.max(...p.map(q=>q[1]));
     if(isLibrary) {
@@ -376,6 +395,21 @@ export function createWorld(parent) {
     if(x>-65&&x<270&&Math.abs(z)<70)continue;
     crowns.push([x,z,8+random()*3,3.8,4.2]);
   }
+  // OSM maps the alignment of a row. Individual crown spacing is estimated.
+  for(const row of campus.treeRows){
+    let next=4;
+    for(let i=1;i<row.length;i++){
+      const [ax,az]=row[i-1],[bx,bz]=row[i];
+      const length=Math.hypot(bx-ax,bz-az);
+      while(next<length){
+        const x=ax+(bx-ax)*next/length,z=az+(bz-az)*next/length;
+        if(!blocked(x,z)&&!crowns.some(c=>Math.hypot(x-c[0],z-c[1])<5))
+          crowns.push([x,z,7+random()*3,3.4+random(),3.5+random()]);
+        next+=10;
+      }
+      next-=length;
+    }
+  }
   // Stylized shade trees along walks outside the lidar canopy survey.
   for(const [kind,points] of campus.paths){
     if(kind!=='footway')continue;
@@ -438,6 +472,22 @@ export function createWorld(parent) {
     const base=elevation(x,z);
     box(scene,x,base+.54,z,2.2,.17,.58,bark);
     for(const u of [-.8,.8])box(scene,x+u,base+.25,z,.17,.5,.47,dark);
+  }
+  const rackRail=new T.TorusGeometry(.41,.035,6,14,Math.PI);
+  const steel=material(0x83949c);
+  for(const [kind,x,z] of campus.fixtures){
+    const base=elevation(x,z);
+    if(kind==='bench'){
+      box(scene,x,base+.49,z,1.7,.12,.46,bark);
+      box(scene,x,base+.82,z+.2,1.7,.28,.08,bark);
+      for(const side of [-.58,.58])box(scene,x+side,base+.23,z,.1,.46,.28,dark);
+    }else{
+      for(const offset of [-.7,0,.7]){
+        const hoop=new T.Mesh(rackRail,steel);
+        hoop.position.set(x,base+.32,z+offset);scene.add(hoop);
+        for(const side of [-.41,.41])box(scene,x+side,base+.16,z+offset,.07,.32,.07,steel);
+      }
+    }
   }
   collegeSigns(scene);
   const updateLamps = pathLamps(scene,parent);

@@ -35,7 +35,9 @@ def sample(files):
 
 def fit(pts):
     x,z,h,c = pts.T
-    buildings = {name:Polygon(p).buffer(0) for name,_,p in json.loads((ROOT/'src/campus.json').read_text())['buildings']}
+    footprints = [(name, Polygon(shell, holes).buffer(0)) for name, _, shell, holes
+                  in json.loads((ROOT/'src/campus.json').read_text())['buildings']]
+    buildings = dict(footprints)
     def roof(name):
         return contains_xy(buildings[name].buffer(-1),x,z)&(h>4)&(h<50)
     library = roof('Fondren Library')
@@ -54,7 +56,7 @@ def fit(pts):
         for polygon in getattr(region,'geoms',[region]):
             if polygon.area>30:
                 tiers.append([level,[[round(a,1),round(b,1)] for a,b in polygon.simplify(.6).exterior.coords[:-1]]])
-    outside=~contains_xy(union_all(list(buildings.values())).buffer(2.5),x,z)
+    outside=~contains_xy(union_all([p for _,p in footprints]).buffer(2.5),x,z)
     # The redesign cleared the central lawn. Preserve the mature perimeter.
     lawn=(x>12)&(x<195)&(z>-24-.07*x)&(z<24-.07*x)
     keep=outside&~lawn&(c!=2)&(c!=6)&(h>3)&(h<32)

@@ -6,7 +6,8 @@ import math
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-from shapely.geometry import LineString, Point, Polygon
+from shapely import constrained_delaunay_triangles
+from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import nearest_points, polygonize, unary_union
 
 PATH_TYPES = {"footway", "path", "pedestrian", "service", "cycleway", "steps",
@@ -48,6 +49,31 @@ def building_height(attributes):
         return 11
 
 
+def pitched_roof(polygon, kind):
+    """Triangulate clipped cells so concave eaves and courtyards stay open."""
+    bounds = polygon.bounds
+    rectangle = list(polygon.minimum_rotated_rectangle.exterior.coords)
+    a, b = max(zip(rectangle, rectangle[1:]), key=lambda edge: math.dist(*edge))
+    dx, dz = b[0]-a[0], b[1]-a[1]
+    length = math.hypot(dx, dz)
+    widths = [((x-a[0])*dz-(z-a[1])*dx)/length for x,z in rectangle]
+    lo, hi = min(widths), max(widths)
+    vertices, indices, lookup = [], [], {}
+    for x in range(math.floor(bounds[0]), math.ceil(bounds[2]), 3):
+        for z in range(math.floor(bounds[1]), math.ceil(bounds[3]), 3):
+            cell = polygon.intersection(box(x, z, x+3, z+3))
+            for tri in constrained_delaunay_triangles(cell).geoms:
+                for u, v in list(tri.exterior.coords)[:3]:
+                    across = ((u-a[0])*dz-(v-a[1])*dx)/length
+                    depth = min(across-lo, hi-across) if kind == "gabled" else polygon.boundary.distance(Point(u,v))
+                    vertex = (round(u,2), round(min(max(depth,0)*.48,5),2), round(v,2))
+                    if vertex not in lookup:
+                        lookup[vertex] = len(vertices)
+                        vertices.append(vertex)
+                    indices.append(lookup[vertex])
+    return [vertices, indices]
+
+
 def convert(source):
     root = ET.parse(source).getroot()
     nodes = {n.get("id"): project(n.get("lon"), n.get("lat")) for n in root.findall("node")}
@@ -56,7 +82,7 @@ def convert(source):
     boundary = next(Polygon(p) for t, p in ways.values()
                     if t.get("name") == "Rice University" and t.get("amenity") == "university")
     data = dict(boundary=coordinates(boundary.exterior.coords[:-1]), buildings=[], paths=[],
-                greens=[], grounds=[], trees=[], destinations=[])
+                greens=[], grounds=[], trees=[], treeRows=[], fixtures=[], roofs=[], destinations=[])
     footprints = []
     named = {}
 
@@ -67,6 +93,9 @@ def convert(source):
         shell = coordinates(polygon.exterior.coords[:-1])
         holes = [coordinates(h.coords[:-1]) for h in polygon.interiors]
         data["buildings"].append([name, building_height(attrs), shell, holes])
+        roof = attrs.get("roof:shape")
+        if roof in ("gabled", "hipped") and name != "Lovett Hall":
+            data["roofs"].append([len(data["buildings"])-1, *pitched_roof(polygon, roof)])
         footprints.append(polygon)
         if name and (name not in named or named[name].area < polygon.area):
             named[name] = polygon
@@ -98,15 +127,21 @@ def convert(source):
         if road in PATH_TYPES and attrs.get("area") != "yes":
             for segment in parts(line.intersection(boundary)):
                 if segment.geom_type == "LineString" and segment.length > 1:
-                    data["paths"].append([road, coordinates(segment.coords)])
+                    data["paths"].append([road, coordinates(segment.coords), attrs.get("surface", "")])
                     if road in ("footway", "path", "pedestrian"):
                         walks.append(segment)
+        elif attrs.get("natural") == "tree_row":
+            for segment in parts(line.intersection(boundary)):
+                if segment.geom_type == "LineString" and segment.length > 1:
+                    data["treeRows"].append(coordinates(segment.coords))
         elif len(points) > 3 and points[0] == points[-1]:
             p = Polygon(points).buffer(0)
             if p.geom_type != "Polygon" or not boundary.covers(p.representative_point()):
                 continue
             if "building" in attrs and key not in used and attrs["building"] != "roof":
                 add_building(attrs, p)
+            elif attrs.get("natural") == "water" or attrs.get("leisure") == "swimming_pool" or attrs.get("amenity") == "fountain":
+                data["grounds"].append(["water", coordinates(p.exterior.coords[:-1])])
             elif attrs.get("landuse") == "grass" or attrs.get("leisure") == "garden":
                 data["greens"].append(coordinates(p.exterior.coords[:-1]))
             elif attrs.get("leisure") in ("pitch", "track", "stadium") or attrs.get("amenity") == "parking":
@@ -117,7 +152,12 @@ def convert(source):
 
     for node in root.findall("node"):
         xy = nodes[node.get("id")]
-        if tags(node).get("natural") == "tree" and boundary.covers(Point(xy)):
+        if not boundary.covers(Point(xy)):
+            continue
+        attrs = tags(node)
+        if attrs.get("amenity") in ("bench", "bicycle_parking"):
+            data["fixtures"].append([attrs["amenity"], *xy])
+        if attrs.get("natural") == "tree":
             data["trees"].append(xy)
 
     solids = unary_union(footprints)

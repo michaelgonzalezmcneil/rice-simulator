@@ -59,10 +59,12 @@ After editing the game, reload and check that you spawn at the Sallyport, can wa
 
 The bundled map uses a rotated local projection of [OpenStreetMap](https://www.openstreetmap.org/copyright) data, © OpenStreetMap contributors, under the ODbL. Ground elevation comes from the [2024 USGS Houston LiDAR-derived DEM](https://www.fisheries.noaa.gov/inport/item/79717). The boundary, paths and building footprints follow OpenStreetMap. College visits are outdoors, with stylized façades and signs. Beyond the Quad, mapped trees are supplemented by procedural planting along walks. The scooter route is fictional. This is an unofficial campus game.
 
-To refresh the map, download an [OSM XML extract for the campus area](https://api.openstreetmap.org/api/0.6/map?bbox=-95.4132,29.7101,-95.3929,29.7230), then run:
+This build uses the supplied December 2, 2026 `map.osm` export (SHA-256 `78a8935d58ce980cdc88a716a52eb59b18de8d0c95926cdd281a8b981359d168`). Mapped tree rows guide canopy placement, and tagged surfaces distinguish asphalt, concrete, pavers, wood, and gravel. Roof pitch, crown spacing, and rack dimensions are visual estimates.
+
+To refresh the map, download an [OSM XML extract for the campus area](https://api.openstreetmap.org/api/0.6/map?bbox=-95.41802,29.70919,-95.39309,29.72358), then run:
 
 ```sh
-uv run --with shapely python tools/build_campus.py rice.osm src/campus.json
+uv run --with 'shapely>=2.1' python tools/build_campus.py map.osm src/campus.json
 npm run build
 ```
 

@@ -20,9 +20,9 @@ export function campusMap(canvas,route) {
   }
   fill(points,'#e3e7d7');
   for(const p of campus.greens)fill(p,'#bccda5');
-  for(const [kind,p] of campus.grounds)fill(p,kind==='parking'?'#ccd0ca':'#afd0ae');
-  for(const [,p] of campus.paths){
-    ink.beginPath();trace(p);ink.lineWidth=3;ink.strokeStyle='#fffdf0';ink.stroke();
+  for(const [kind,p] of campus.grounds)fill(p,kind==='parking'?'#ccd0ca':kind==='water'?'#81b3bd':'#afd0ae');
+  for(const [,p,surface] of campus.paths){
+    ink.beginPath();trace(p);ink.lineWidth=3;ink.strokeStyle=surface==='asphalt'?'#a8acab':'#fffdf0';ink.stroke();
   }
   for(const [,,p,holes] of campus.buildings)fill(p,'#ae9986',holes);
   ink.beginPath();trace(route);ink.setLineDash([6,4]);ink.strokeStyle='#60874a';ink.lineWidth=2;ink.stroke();
