@@ -10,7 +10,7 @@ import { scooter, box, createWorld, route, spawn } from './world.js';
 import { blocked, placeName } from './geography.js';
 import { campusMap } from './campus-map.js';
 import { elevation } from './terrain.js';
-import { loadReleasedQuad } from './released-quad.js';
+import { loadReleasedCampus, loadReleasedQuad, releasedCrowns } from './released-quad.js';
 import { stadiumHeight } from './stadium-layout.js';
 
 const $ = (id) => document.getElementById(id);
@@ -66,7 +66,7 @@ function run(quad) {
   renderer.domElement.setAttribute('aria-label','3D campus. Use W A S D or arrow keys to move.');
   const {sky,update:updateSky}=campusSky(scene,renderer);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const {updateLamps, groundHeight: pathHeight} = createWorld(scene, undefined, true);
+  const {updateLamps, groundHeight: pathHeight, fallbackLayers} = createWorld(scene, undefined, true, releasedCrowns);
   const groundHeight = (x,z) => stadiumHeight(x,z) ?? pathHeight(x,z);
   scene.add(quad);
 
@@ -547,4 +547,12 @@ function run(quad) {
   renderer.domElement.tabIndex=-1;
   frame(performance.now());
   renderer.setAnimationLoop(frame);
+  loadReleasedCampus().then(campus => {
+    scene.add(campus);
+    scene.remove(quad, ...fallbackLayers);
+    app.dataset.campusMap = 'released';
+  }).catch(error => {
+    app.dataset.campusMap = 'fallback';
+    console.warn('Using the built-in campus geometry.', error);
+  });
 }

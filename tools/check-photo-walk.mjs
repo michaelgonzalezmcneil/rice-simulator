@@ -1,16 +1,27 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { mkdir, readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';import { chromium } from 'playwright';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
 
 const root = new URL('../', import.meta.url);
 const { quad } = JSON.parse(await readFile(new URL('src/field-guide.json', root), 'utf8'));
 const html = await readFile(process.argv[2] ?? new URL('index.html', root));
+const preview = await readFile(new URL('src/campus-preview.js', root));
+const archive = await readFile(new URL('campus-models.glbpack.gz', root));
 const output = new URL('.map-export/photo-walk/', root);
 await mkdir(output, { recursive: true });
 const server = createServer((request, response) => {
   if (request.url === '/favicon.ico') {
     response.writeHead(204).end();
+    return;
+  }
+  if (request.url.startsWith('/campus-models.glbpack.gz?')) {
+    response.writeHead(200, { 'Content-Type': 'application/octet-stream' }).end(archive);
+    return;
+  }
+  if (request.url === '/src/campus-preview.js') {
+    response.writeHead(200, { 'Content-Type': 'text/javascript' }).end(preview);
     return;
   }
   if (request.url !== '/') {
@@ -28,7 +39,7 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => {
-    if (message.type() === 'error') errors.push(message.text());
+    if (message.type() === 'error') errors.push(message.text() + " " + message.location().url);
   });
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
@@ -54,6 +65,14 @@ try {
     requestAnimationFrame(sample);
   }));
   console.log('Median frame interval at spawn: ' + medianFrame.toFixed(1) + ' ms');
+  await page.locator('.app[data-campus-map="released"]').waitFor({ timeout: 60000 });
+  for (const name of ['Wiess College', 'Rice Stadium field', 'Hermann Park']) {
+    const previousLocation = await page.locator('#location').textContent();
+    await page.locator('#destinations').selectOption({ label: name });
+    await page.waitForFunction(previous => document.querySelector('#location').textContent !== previous, previousLocation);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await page.evaluate(() => window.photoWalkGL.getError()), 0, 'WebGL at ' + name);
+  }
   await page.getByRole('button', { name: 'Quad photo walk' }).click();
   for (const [index, { id, title }] of quad.entries()) {
     if (index > 0) {
@@ -71,6 +90,13 @@ try {
     await page.screenshot({ path: fileURLToPath(new URL(id + '-walk.png', output)) });
   }
   assert.deepEqual(errors, []);
+  const fallback = await browser.newPage();
+  await fallback.route('**/campus-models.glbpack.gz?*', route => route.abort());
+  await fallback.goto('http://127.0.0.1:' + server.address().port);
+  await fallback.locator('.app[data-campus-map="fallback"]:not([inert]) canvas[tabindex]').waitFor();
+  await fallback.getByRole('button', { name: 'Play', exact: true }).click();
+  await fallback.locator('#destinations').selectOption({ label: 'Wiess College' });
+  console.log('Checked full campus loading and the download fallback');
   console.log('Checked ' + quad.length + ' photo-walk viewpoints in Chrome');
 } finally {
   await browser?.close();

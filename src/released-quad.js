@@ -4,31 +4,65 @@ import terrain from 'rice-quad:terrain';
 import paths from 'rice-quad:paths';
 import lovett from 'rice-quad:lovett';
 import fondren from 'rice-quad:fondren';
+import campus from 'rice-quad:campus';
 import frame from 'rice-quad:frame';
 import { elevation } from './terrain.js';
 
-export async function loadReleasedQuad() {
+export const releasedCrowns = campus.crowns;
+
+function releaseGroup(name) {
   const { x, z, eastX, southX, eastZ, southZ } = frame;
-  const loader = new GLTFLoader();
-  const layers = await Promise.all([terrain, paths, lovett, fondren].map(bytes =>
-    loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '')
-  ));
   // Bring the UTM export into the existing movement, collision and minimap frame.
   // Keep the matrix intact because the two horizontal axes include a reflection.
-  const quad = new Group();
-  quad.name = 'Rice Open Campus Map · Academic Quad';
-  quad.matrix.makeTranslation(x, elevation(x, z), z).multiply(new Matrix4().set(
+  const group = new Group();
+  group.name = name;
+  group.matrix.makeTranslation(x, elevation(x, z), z).multiply(new Matrix4().set(
     eastX, 0, eastZ, 0,
     0, 1, 0, 0,
     southX, 0, southZ, 0,
     0, 0, 0, 1
   ).invert());
-  quad.matrixAutoUpdate = false;
-  for (const { scene } of layers) {
-    scene.traverse(object => {
-      if (object.isMesh) object.receiveShadow = true;
-    });
-    quad.add(scene);
-  }
+  group.matrixAutoUpdate = false;
+  return group;
+}
+
+function addLayer(group, scene) {
+  scene.traverse(object => {
+    if (object.isMesh) object.receiveShadow = true;
+  });
+  group.add(scene);
+}
+
+export async function loadReleasedQuad() {
+  const loader = new GLTFLoader();
+  const layers = await Promise.all([terrain, paths, lovett, fondren].map(bytes =>
+    loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '')
+  ));
+  const quad = releaseGroup('Rice Open Campus Map · Academic Quad');
+  for (const { scene } of layers) addLayer(quad, scene);
   return quad;
+}
+
+export async function loadReleasedCampus() {
+  const response = await fetch(`./campus-models.glbpack.gz?v=${encodeURIComponent(campus.archiveHash)}`, {
+    integrity: `sha256-${campus.archiveHash}`
+  });
+  if (!response.ok || !response.body) throw new Error(`Campus asset download failed (${response.status})`);
+  const bytes = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const view = new DataView(bytes);
+  const loader = new GLTFLoader();
+  const group = releaseGroup('Rice Open Campus Map · Full campus');
+  let offset = 0;
+  for (let index = 0; index < campus.modelCount; index++) {
+    const length = view.getUint32(offset, true);
+    offset += 4;
+    if (length < 12 || offset + length > bytes.byteLength) throw new Error('Invalid campus model length');
+    const { scene } = await loader.parseAsync(bytes.slice(offset, offset + length), '');
+    addLayer(group, scene);
+    offset += length;
+    // Yield between batches so the first playable scene stays responsive.
+    if ((index + 1) % 8 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+  }
+  if (offset !== bytes.byteLength) throw new Error('Unexpected data in campus model archive');
+  return group;
 }

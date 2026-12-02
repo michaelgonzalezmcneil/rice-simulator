@@ -378,7 +378,7 @@ export function nearQuad(mesh) {
   return new T.Box3().setFromObject(mesh).intersectsBox(quadBounds);
 }
 
-export function createWorld(parent, capture, releasedQuad = false) {
+export function createWorld(parent, capture, releasedQuad = false, releasedCrowns) {
   const scene = new T.Group();
   parent.add(scene);
   box(scene,820,-9,-160,3500,1,2500,backdrop);
@@ -399,6 +399,9 @@ export function createWorld(parent, capture, releasedQuad = false) {
   if (releasedQuad) for (const tile of terrain.children) tile.visible = !nearQuad(tile);
   parent.add(terrain);
   capture?.("terrain", "Terrain", terrain.children);
+  const fallbackPaving = new T.Group();
+  const fallbackBuildings = new T.Group();
+  parent.add(fallbackPaving, fallbackBuildings);
   const pathTiles=new Map(),pathSurfaces=[];
   const pavement = {asphalt:material(0x60626a), concrete:material(0xcac5b8),
     paving_stones:material(0xb2856c), wood:material(0x9c846a), gravel:material(0xb7ab91),
@@ -425,18 +428,18 @@ export function createWorld(parent, capture, releasedQuad = false) {
   if (!capture && !releasedQuad) {
     for(let i=1;i<route.length;i++)pave(route[i-1],route[i],3.05,.074);
   }
-  function addPaving(skipQuad) {
+  function addPaving(skipQuad, target = parent) {
     for (const { geometries, finish } of pathTiles.values()) {
       const paving = mergeGeometries(geometries);
       paving.computeVertexNormals();
       const mesh = new T.Mesh(paving, finish);
       mesh.receiveShadow = true;
-      if (!skipQuad || !nearQuad(mesh)) parent.add(mesh);
+      if (!skipQuad || !nearQuad(mesh)) target.add(mesh);
     }
     pathTiles.clear();
   }
   const pathStart = parent.children.length;
-  addPaving(releasedQuad);
+  addPaving(releasedQuad, releasedQuad ? fallbackPaving : parent);
 
   const furnishingStart = scene.children.length;
   addQuadLandscape(scene,box);
@@ -444,11 +447,13 @@ export function createWorld(parent, capture, releasedQuad = false) {
   if (releasedQuad) {
     const replaced = scene.children.slice(furnishingStart).filter(nearQuad);
     for (const mesh of replaced) scene.remove(mesh);
+    fallbackPaving.add(...scene.children.slice(furnishingStart));
     for (let i=1;i<route.length;i++) pave(route[i-1],route[i],3.05,.074);
     addPaving(false);
   }
   capture?.("paths", "Roads, paths and public-space details",
     [...parent.children.slice(pathStart), ...scene.children.slice(furnishingStart)]);
+  const buildingStart = scene.children.length;
   const villageWalls = [material(0xd0b092), material(0xcdc1a8), material(0xb48c79)];
   const villageAwnings = [material(0x446052), material(0x46576a), material(0x795953)];
   const roofByBuilding=new Map(campus.roofs.map(([id,points,indices])=>[id,{points,indices}]));
@@ -583,48 +588,54 @@ export function createWorld(parent, capture, releasedQuad = false) {
     for(const z of [-23,21])box(scene,0,elevation(0,z)-.4,z,15.1,1.5,36,brick[1]);
     capture?.("buildings", "Lovett Hall", scene.children.slice(first));
   }
+  if (releasedQuad) {
+    fallbackBuildings.add(...scene.children.slice(buildingStart));
+    batchWorld(fallbackBuildings);
+  }
   const treeStart = scene.children.length;
   let seed=3427;
   const random=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;};
-  const crowns=[...landmarks.crowns];
-  for(const [x,z] of campus.trees){
-    if((x>-65&&x<270&&Math.abs(z)<70)||withinStadiumBowl(x,z))continue;
-    crowns.push([x,z,8+random()*3,3.8,4.2]);
-  }
-  // OSM maps the alignment of a row. Individual crown spacing is estimated.
-  for(const row of campus.treeRows){
-    let next=4;
-    for(let i=1;i<row.length;i++){
-      const [ax,az]=row[i-1],[bx,bz]=row[i];
-      const length=Math.hypot(bx-ax,bz-az);
-      while(next<length){
-        const x=ax+(bx-ax)*next/length,z=az+(bz-az)*next/length;
-        if(!withinStadiumBowl(x,z)&&!blocked(x,z)&&!crowns.some(c=>Math.hypot(x-c[0],z-c[1])<5))
-          crowns.push([x,z,7+random()*3,3.4+random(),3.5+random()]);
-        next+=10;
-      }
-      next-=length;
+  const crowns=releasedCrowns ?? [...landmarks.crowns];
+  if (!releasedCrowns) {
+    for(const [x,z] of campus.trees){
+      if((x>-65&&x<270&&Math.abs(z)<70)||withinStadiumBowl(x,z))continue;
+      crowns.push([x,z,8+random()*3,3.8,4.2]);
     }
-  }
-  // Stylized shade trees along walks outside the lidar canopy survey.
-  for(const [kind,points] of campus.paths){
-    if(kind!=='footway')continue;
-    for(let i=1;i<points.length;i++){
-      const [ax,az]=points[i-1],[bx,bz]=points[i],length=Math.hypot(bx-ax,bz-az);
-      for(let t=12;t<length;t+=24){
-        const side=random()>.5?5:-5, x=ax+((bx-ax)*t-(bz-az)*side)/length;
-        const z=az+((bz-az)*t+(bx-ax)*side)/length;
-        if((x>-70&&x<275&&Math.abs(z)<80)||withinStadiumBowl(x,z)||blocked(x,z)||grounds(x,z)?.[2]==='pitch')continue;
-        if(crowns.some(c=>Math.hypot(x-c[0],z-c[1])<10))continue;
-        crowns.push([x,z,6+random()*4,2.6+random(),3.1+random()]);
+    // OSM maps the alignment of a row. Individual crown spacing is estimated.
+    for(const row of campus.treeRows){
+      let next=4;
+      for(let i=1;i<row.length;i++){
+        const [ax,az]=row[i-1],[bx,bz]=row[i];
+        const length=Math.hypot(bx-ax,bz-az);
+        while(next<length){
+          const x=ax+(bx-ax)*next/length,z=az+(bz-az)*next/length;
+          if(!withinStadiumBowl(x,z)&&!blocked(x,z)&&!crowns.some(c=>Math.hypot(x-c[0],z-c[1])<5))
+            crowns.push([x,z,7+random()*3,3.4+random(),3.5+random()]);
+          next+=10;
+        }
+        next-=length;
       }
     }
+    // Stylized shade trees along walks outside the lidar canopy survey.
+    for(const [kind,points] of campus.paths){
+      if(kind!=='footway')continue;
+      for(let i=1;i<points.length;i++){
+        const [ax,az]=points[i-1],[bx,bz]=points[i],length=Math.hypot(bx-ax,bz-az);
+        for(let t=12;t<length;t+=24){
+          const side=random()>.5?5:-5, x=ax+((bx-ax)*t-(bz-az)*side)/length;
+          const z=az+((bz-az)*t+(bx-ax)*side)/length;
+          if((x>-70&&x<275&&Math.abs(z)<80)||withinStadiumBowl(x,z)||blocked(x,z)||grounds(x,z)?.[2]==='pitch')continue;
+          if(crowns.some(c=>Math.hypot(x-c[0],z-c[1])<10))continue;
+          crowns.push([x,z,6+random()*4,2.6+random(),3.1+random()]);
+        }
+      }
+    }
+    // The redesign's young trees and paired bald cypresses are visual estimates.
+    for(const [x,z] of [[40,-21],[54,-24],[38,19],[48,20],[99,-34],[121,-32],[136,-24],[145,17],[169,25]])
+      crowns.push([x,z,4.6,1.85,1.7]);
+    for(const x of [17,22,27])for(const z of [-10,10])
+      crowns.push([x,z,6.9,1.12,1.03]);
   }
-  // The redesign's young trees and paired bald cypresses are visual estimates.
-  for(const [x,z] of [[40,-21],[54,-24],[38,19],[48,20],[99,-34],[121,-32],[136,-24],[145,17],[169,25]])
-    crowns.push([x,z,4.6,1.85,1.7]);
-  for(const x of [17,22,27])for(const z of [-10,10])
-    crowns.push([x,z,6.9,1.12,1.03]);
   const branchGeometry=new T.CylinderGeometry(.65,1,1,8);
   for(const [x,z,height,rx,rz] of crowns){
     const base=elevation(x,z), trunkHeight=height*.43;
@@ -705,7 +716,7 @@ export function createWorld(parent, capture, releasedQuad = false) {
   batchWorld(scene);
   const topPath=polygonIndex(pathSurfaces.sort((a,b)=>b[2]-a[2]));
   const groundHeight=(x,z)=>elevation(x,z)+(topPath(x,z)?.[2]??0);
-  return {updateLamps,groundHeight};
+  return {updateLamps,groundHeight, fallbackLayers: [terrain, fallbackPaving, fallbackBuildings]};
 }
 export function scooter() {
   const vehicle=new T.Group();

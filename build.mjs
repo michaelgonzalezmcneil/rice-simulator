@@ -1,6 +1,7 @@
 import { build } from 'esbuild';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { packPlayableCampus } from './tools/pack-playable-campus.mjs';
 import { mapXZ, quadOrigin } from './tools/map-frame.mjs';
 
 const release = resolve(process.env.RICE_MAP_RELEASE || 'release');
@@ -31,6 +32,7 @@ const quadAssets = {
 const [x, z] = quadOrigin;
 const [eastX, southX] = mapXZ(x + 1, z);
 const [eastZ, southZ] = mapXZ(x, z + 1);
+const playableCampus = await packPlayableCampus(readRelease, buildings);
 const quadMap = {
   name: 'rice-quad-map',
   setup(builder) {
@@ -38,6 +40,7 @@ const quadMap = {
       path: path.slice('rice-quad:'.length), namespace: 'rice-quad'
     }));
     builder.onLoad({ filter: /.*/, namespace: 'rice-quad' }, async ({ path }) => {
+      if (path === 'campus') return { loader: 'json', contents: JSON.stringify(playableCampus) };
       if (path === 'frame') return {
         loader: 'json', contents: JSON.stringify({ x, z, eastX, southX, eastZ, southZ })
       };
