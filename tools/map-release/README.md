@@ -23,6 +23,8 @@ Built from Rice Simulator with AI-assisted development. OpenStreetMap supplies b
 
 The simulator’s **Quad photo walk** visits four exterior viewpoints from Lovett Hall to Fondren. Its **Travel to** menu has a distinct approach for each of the 12 residential colleges. The source ledger records which details came from measured data, which were modeled from visual references, and which photographs appear in the simulator. [Landmark and college source records](sources/field-guide.tsv)
 
+[Lovett Hall approach](images/lovett-approach-walk.png) · [Center of the Academic Quad](images/academic-quad-walk.png)
+
 ![View through the Sallyport rendered from the released GLBs](images/sallyport-walk.png)
 
 ![Approach to Fondren Library and the pergolas rendered from the released GLBs](images/fondren-walk.png)

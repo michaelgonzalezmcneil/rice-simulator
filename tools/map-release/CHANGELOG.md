@@ -1,5 +1,11 @@
 # Changelog
 
+## Academic Quad landmarks
+
+Refined Lovett Hall’s arched windows and balustrade, the Sallyport vault and
+striped stonework, and Fondren Library’s Quad-side arcade and stepped façade.
+The updated photo-walk captures show the modeled details at ground level.
+
 ## Rice Village expansion
 
 Added the Rice Village retail core and connecting streets, mapped building

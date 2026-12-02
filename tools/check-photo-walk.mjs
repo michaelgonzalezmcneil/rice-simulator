@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { mkdir, readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';import { chromium } from 'playwright';
+
+const root = new URL('../', import.meta.url);
+const { quad } = JSON.parse(await readFile(new URL('src/field-guide.json', root), 'utf8'));
+const html = await readFile(process.argv[2] ?? new URL('index.html', root));
+const output = new URL('.map-export/photo-walk/', root);
+await mkdir(output, { recursive: true });
+const server = createServer((request, response) => {
+  if (request.url === '/favicon.ico') {
+    response.writeHead(204).end();
+    return;
+  }
+  if (request.url !== '/') {
+    response.writeHead(404).end();
+    return;
+  }
+  response.writeHead(200, { 'Content-Type': 'text/html' }).end(html);
+});
+
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+let browser;
+try {
+  browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...options) {
+      const context = original.call(this, type, ...options);
+      if (type === 'webgl2' && context) window.photoWalkGL = context;
+      return context;
+    };
+  });
+  await page.goto('http://127.0.0.1:' + server.address().port);
+  await page.waitForSelector('.app:not([inert]) canvas[tabindex]');
+  const play = page.getByRole('button', { name: 'Play', exact: true });
+  if (await play.isVisible()) await play.click();
+  const medianFrame = await page.evaluate(() => new Promise(resolve => {
+    const durations = [];
+    let previous;
+    function sample(now) {
+      if (previous !== undefined) durations.push(now - previous);
+      previous = now;
+      if (durations.length < 36) requestAnimationFrame(sample);
+      else resolve(durations.sort((a,b) => a-b)[18]);
+    }
+    requestAnimationFrame(sample);
+  }));
+  console.log('Median frame interval at spawn: ' + medianFrame.toFixed(1) + ' ms');
+  await page.getByRole('button', { name: 'Quad photo walk' }).click();
+  for (const [index, { id, title }] of quad.entries()) {
+    if (index > 0) {
+      await page.locator('#walk-next').click();
+      await page.locator('#walk-view').click();
+    }
+    await page.getByRole('heading', { name: title, exact: true }).waitFor();
+    await page.waitForFunction(() => document.querySelector('#walk-status').textContent === 'At the viewpoint');
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const error = await page.evaluate(() => {
+      const gl = window.photoWalkGL;
+      return gl && !gl.isContextLost() ? gl.getError() : null;
+    });
+    assert.equal(error, 0, 'WebGL at ' + title);
+    await page.screenshot({ path: fileURLToPath(new URL(id + '-walk.png', output)) });
+  }
+  assert.deepEqual(errors, []);
+  console.log('Checked ' + quad.length + ' photo-walk viewpoints in Chrome');
+} finally {
+  await browser?.close();
+  server.close();
+}

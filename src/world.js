@@ -119,6 +119,31 @@ function arcade(scene,x,z,base,pitch,count,spring,depth,stone){
   }
   box(scene,x+depth*.5,base+spring*.5,z+(count-.5)*pitch,depth,spring,pitch*.1,stone);
 }
+const portalLimestone = material(0xd4c8b3);
+const portalBrick = material(0x8a6552);
+const libraryBrick = material(0xc79a7b);
+const libraryStone = material(0xded1be);
+const libraryArcadeShadow = material(0x584d42);
+
+const archedWindowShape = new T.Shape();
+archedWindowShape.moveTo(-.5, 0);
+archedWindowShape.lineTo(-.5, .5);
+archedWindowShape.absarc(0, .5, .5, Math.PI, 0, true);
+archedWindowShape.lineTo(.5, 0);
+archedWindowShape.closePath();
+const quadWindow = new T.ShapeGeometry(archedWindowShape, 6);
+quadWindow.rotateY(Math.PI / 2);
+const courtWindow = quadWindow.clone().rotateY(Math.PI);
+function archWindow(scene, x, y, z, width, height, finish) {
+  const mesh = new T.Mesh(x < 0 ? courtWindow : quadWindow, finish);
+  mesh.position.set(x, y, z);
+  mesh.scale.set(1, height, width);
+  scene.add(mesh);
+}
+function arcWindowForTower(scene,x,side,z,y,width,height){
+  archWindow(scene,x+side*.29,y,z,width+.24,height+.26,limestone);
+  archWindow(scene,x+side*.41,y+.12,z,width,height,glass);
+}
 function facade(scene) {
   const wing=landmarks.lovettWing, tower=landmarks.lovettCenter;
   for(const [a,b] of [[-44,-6],[6,42]]){
@@ -133,6 +158,8 @@ function facade(scene) {
         box(scene,x,wing/2,z,2.0,wing+.9,2.9,brick[0]);
         box(scene,x,wing+.42,z,2.18,.24,3.12,limestone);
       }
+      box(scene,x,wing+.91,mid,.46,.17,width,limestone);
+      for(let z=a+.5;z<b;z+=.74)box(scene,x,wing+.54,z,.36,.63,.19,limestone);
       const pitch=width/8;
       if(side===1){
         arcade(scene,7, a+pitch/2,0,pitch,8,2.2,.9,limestone);
@@ -149,11 +176,20 @@ function facade(scene) {
       }
       for(let i=0;i<8;i++){
         const z=a+(i+.5)*pitch;
-        for(const y of side===1?[7.6,12.4]:[2.5,8.3]){
-          const face=side===1?8.03:(y<4?-8.2:-6.48);
-          box(scene,face,y,z,.13,2.65,1.55,trim);
-          box(scene,face+side*.1,y,z,.12,2.39,1.29,glass);
-          box(scene,face+side*.2,y,z,.08,2.4,.09,limestone);
+        if(side<0){
+          archWindow(scene,-6.61,5.52,z,2.05,7.05,archStone);
+          archWindow(scene,-6.72,5.72,z,1.67,6.72,recess);
+          box(scene,-6.75,7.25,z,.12,2.8,1.28,glass);
+          archWindow(scene,-8.18,1.08,z,1.48,2.85,archStone);
+          archWindow(scene,-8.29,1.22,z,1.12,2.58,glass);
+        }else{
+          box(scene,8.03,7.6,z,.13,2.65,1.38,limestone);
+          box(scene,8.13,7.6,z,.12,2.37,1.07,glass);
+          for(const offset of [-.56,.56]){
+            archWindow(scene,8.04,11.16,z+offset,1.06,2.95,limestone);
+            archWindow(scene,8.15,11.32,z+offset,.75,2.61,glass);
+          }
+          if(i>0)box(scene,8.13,9.55,z-pitch/2,.38,8.54,.39,limestone);
         }
       }
     }
@@ -169,11 +205,39 @@ function facade(scene) {
     box(scene,-5.9,tower+.48,z,1.52,1.1,1.48,brick[0]);
     box(scene,-5.9,tower+1.06,z,1.65,.22,1.6,limestone);
   }
-  for(const x of [-4.5,0,4.5]){
-    const rib=new T.Mesh(new T.RingGeometry(opening-.07,opening+.32,36,1,0,Math.PI),ribStone);
-    rib.rotation.y=Math.PI/2;rib.position.set(x,spring,0);scene.add(rib);
-    for(const z of [-opening,opening])box(scene,x,spring*.5,z,.28,spring,.17,archStone);
+  // A pale barrel vault and striped inner walls sit inside the structural arch.
+  const lining = new T.CylinderGeometry(opening-.04,opening-.04,14.85,24,1,true,0,Math.PI);
+  lining.rotateZ(Math.PI/2);
+  const vault = new T.Mesh(lining,new T.MeshStandardMaterial({
+    color:0xada28f, roughness:.95, side:T.DoubleSide
+  }));
+  vault.position.y=spring;
+  scene.add(vault);
+  for(const sign of [-1,1]){
+    box(scene,0,spring/2,sign*(opening-.026),14.85,spring,.07,portalLimestone);
+    box(scene,0,.18,sign*(opening-.11),14.85,.31,.2,archStone);
+    for(let y=.74;y<spring;y+=.69)box(scene,0,y,sign*(opening-.072),14.85,.095,.04,portalBrick);
   }
+  for(const x of [-4.95,-1.65,1.65,4.95]){
+    const rib=new T.Mesh(new T.RingGeometry(opening-.18,opening+.06,24,1,0,Math.PI),ribStone);
+    rib.rotation.y=Math.PI/2;rib.position.set(x,spring,0);scene.add(rib);
+    for(const z of [-opening+.065,opening-.065])box(scene,x,spring*.5,z,.33,spring,.23,archStone);
+  }
+  const pavingGrade = elevation(0,0);
+  function passagePaving(width,depth,x,z,height,finish){
+    const plane=new T.PlaneGeometry(width,depth,Math.ceil(width/.8),Math.ceil(depth/.8));
+    plane.rotateX(-Math.PI/2);
+    plane.translate(x,0,z);
+    const points=plane.attributes.position;
+    for(let i=0;i<points.count;i++){
+      points.setY(i,elevation(points.getX(i),points.getZ(i))-pavingGrade+height);
+    }
+    plane.computeVertexNormals();
+    scene.add(new T.Mesh(plane,finish));
+  }
+  passagePaving(14.8,6.38,0,0,.105,portalLimestone);
+  for(let x=-6.4;x<=6.4;x+=.8)passagePaving(.022,6.36,x,0,.112,archStone);
+  for(let z=-2.4;z<=2.4;z+=.8)passagePaving(14.78,.022,0,z,.112,archStone);
   for(const side of [-1,1]){
     const x=side*7.8;
     for(let k=0;k<3;k++){
@@ -189,17 +253,16 @@ function facade(scene) {
         .23,.39,.62,step%3===0?limestone:archStone);
       stone.rotation.x=theta-Math.PI/2;
     }
-    for(let y=.35;y<10;y+=.84){
-      for(const sign of [-1,1])box(scene,x+side*.1,y,sign*4.96,.24,.34,1.99,trim);
+    for(const sign of [-1,1]){
+      box(scene,x+side*.15,2.49,sign*4.82,.22,4.98,2.32,portalLimestone);
+      for(let y=.72;y<4.9;y+=.72)box(scene,x+side*.28,y,sign*4.82,.055,.095,2.32,portalBrick);
+      box(scene,x+side*.38,3.7,sign*5.14,.17,1.64,.66,limestone);
+      box(scene,x+side*.16,10.4,sign*5.65,.42,20.4,.34,archStone);
+      arcWindowForTower(scene,x,side,sign*4.42,tower-5.2,1.04,3.05);
     }
-    for(const z of [-5.65,5.65]){
-      box(scene,x+side*.14,10.4,z,.42,20.4,.34,archStone);
-      box(scene,x+side*.37,18.1,z,.29,.42,.63,limestone);
-    }
-    for(const z of [-2.05,0,2.05]){
-      box(scene,x+side*.2,12.35,z,.36,2.65,1.22,limestone);
-      box(scene,x+side*.42,12.34,z,.15,2.19,.78,glass);
-      box(scene,x+side*.52,12.34,z,.09,2.22,.07,archStone);
+    for(const z of [-2.08,-.47,.47,2.08]){
+      const center = Math.abs(z)<1;
+      arcWindowForTower(scene,x,side,z,11.12,center?.92:1.06,center?3.48:2.92);
     }
     box(scene,x+side*.12,tower-3.65,0,.27,3.45,7.6,recess);
     arcade(scene,side<0?-8.3:7.98,-3,tower-5.35,1.2,6,2.55,.32,limestone);
@@ -415,7 +478,7 @@ export function createWorld(parent, capture, releasedQuad = false) {
     const village = district === 'village';
     const storefrontFinish = Math.abs(Math.floor(center[0] + center[1])) % villageWalls.length;
     const wall = village?villageWalls[storefrontFinish]:modern?buffBrick:dorm?warmBrick:brick[2];
-    surface(scene,p,wall,h+3,-3,holes);
+    surface(scene,p,isLibrary?libraryBrick:wall,h+3,-3,holes);
     surface(scene,p,trim,.32,h,holes);
     const roof=roofByBuilding.get(index);
     if(roof){
@@ -435,18 +498,43 @@ export function createWorld(parent, capture, releasedQuad = false) {
     const minZ=Math.min(...p.map(q=>q[1])), maxZ=Math.max(...p.map(q=>q[1]));
     if(isLibrary) {
       for(const [rise,outline] of landmarks.libraryTiers)
-        surface(scene,outline,brick[1],2,h+rise-2);
+        surface(scene,outline,libraryBrick,2,h+rise-2);
       // The east arcade follows the angled Quad frontage, with the tall reading-room windows behind.
       for(let i=0;i<12;i++){
         const z=-43+i*4.65, x=204.4+.08*z;
-        box(scene,x+1,3.05,z,2.4,6.1,4.65,recess);
-        box(scene,x-.16,1.62,z,.15,3.21,3.15,glass);
-        for (const offset of [-1.02,0,1.02])box(scene,x-.26,1.6,z+offset,.12,3.22,.07,dark);
-        arcade(scene,x-1.8,z,0,4.65,1,3.45,.85,limestone);
-        box(scene,x-1.36,.22,z-2.32,.72,.44,.76,granite);
-        box(scene,x-1.3,5.95,z,1.1,.4,4.73,granite);
+        box(scene,x+1.25,3.05,z,1.9,6.1,4.65,libraryArcadeShadow);
+        box(scene,x-.16,2.15,z,.15,3.46,3.15,glass);
+        for (const offset of [-1.02,0,1.02])box(scene,x-.26,2.15,z+offset,.12,3.46,.07,dark);
+        arcade(scene,x-1.8,z,0,4.65,1,3.45,.85,libraryStone);
+        box(scene,x-1.38,1.73,z-2.325,.92,3.46,.77,libraryStone);
+        box(scene,x-1.41,.19,z-2.325,.99,.38,.86,archStone);
+        box(scene,x-1.37,5.99,z,1.08,.47,4.76,libraryStone);
+        box(scene,x-1.93,5.81,z,.12,.10,4.76,archStone);
       }
-      box(scene,206.4,10.7,-16,4.7,9.4,10,brick[0]);
+      // The two brick flanks step down from the central reading-room bay.
+      // Their frontage and openings are estimated from the Quad-side photo.
+      for(const [left,right,top,windows] of [
+        [-45,-21,10.9,[-41.4,-37.4,-33.4,-29.4,-25.4]],
+        [-11,8.5,12.75,[-7.4,-3.6,.2,4]]
+      ]){
+        const tallerFlank = top>12;
+        const width=right-left, mid=(left+right)/2, face=207.35;
+        box(scene,face+3.5,(top+6.08)/2,mid,7,top-6.08,width,libraryBrick);
+        box(scene,face+3.45,top,mid,7.16,.19,width+.12,libraryStone);
+        const bottom=6.42, head=top-(tallerFlank?3:.88);
+        for(const z of windows){
+          const y=(head+bottom)/2, height=head-bottom;
+          box(scene,face-.12,y,z,.25,height+.22,1.4,libraryStone);
+          box(scene,face-.28,y,z,.13,height,1.06,glass);
+          for(let bar=bottom+.67;bar<head;bar+=.82)
+            box(scene,face-.37,bar,z,.09,.07,1.1,archStone);
+          if(tallerFlank){
+            box(scene,face-.12,11.57,z,.24,.86,.92,libraryStone);
+            box(scene,face-.28,11.57,z,.14,.65,.7,glass);
+          }
+        }
+      }
+      box(scene,206.4,10.7,-16,4.7,9.4,10,libraryBrick);
       box(scene,206.4,15.48,-16,4.9,.25,10.3,limestone);
       box(scene,203.3,2.27,-12.8,.21,4.5,5.2,dark);
       for (const z of [-14.63,-13.42,-12.21,-11]) {
@@ -481,20 +569,6 @@ export function createWorld(parent, capture, releasedQuad = false) {
             if(dorm)box(scene,x,y-(modern?1.05:.85),z,modern?2.72:1.82,.12,.46,trim).rotation.y=angle;
           }
         }
-      }
-    }
-    if(isLibrary)for(let z=minZ+3;z<maxZ-2;z+=3.4) {
-      let x=minX;
-      while(x<maxX&&!inside(x,z,p)) x+=.13;
-      if(x>=maxX) continue;
-      for(let y=isLibrary?8.8:2.8;y<(isLibrary?13:h-1);y+=3.8) {
-        if(isLibrary){
-          const row=landmarks.libraryTiers.filter(([rise,p])=>h+rise>=y+1.15&&inside(x+2,z,p));
-          if(!row.length)continue;
-          box(scene,x+1.36,y,z,3.2,3.85,3.45,brick[1]);
-        }
-        box(scene,x-.04,y,z,.23,2.22,1.62,trim);
-        box(scene,x-.17,y,z,.18,1.9,1.26,glass);
       }
     }
     addCollegeArchitecture(scene,name,p,h,box);

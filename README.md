@@ -146,6 +146,11 @@ Identify the building in the map data and record its footprint, height source, a
 
 The dataset exports all four photo-walk viewpoints to `images/*-walk.png`. Build the game from that same release with `RICE_MAP_RELEASE`, then run `node tools/check-photo-walk.mjs`. Compare the browser captures in `.map-export/photo-walk/` with the matching dataset images and the field-guide references. For geometry changes, record before and after triangle counts, draw calls, and frame times alongside any details the references could not confirm.
 
+
+The December 2, 2026 ground-level review used Sullivan’s Founders’ Court and Quad views, Daderot’s Sallyport photo, and Lane’s Fondren frontage photo. Mapped footprints and LiDAR roof measurements guided the models. Window, balustrade, and stone-course dimensions are visual estimates. [Lovett Hall architecture](https://homepages.bluffton.edu/~sullivanm/texas/houston/riceadmin/goodhue.html) · [Sallyport](https://commons.wikimedia.org/wiki/File:Rice_University_-_Sally_Port.JPG) · [Fondren frontage](https://commons.wikimedia.org/wiki/File:Fondren_Library,_Rice_University.JPG)
+
+Lovett Hall, including the Sallyport, went from 12,480 to 16,084 triangles and 17 to 19 exported mesh draws. Fondren went from 3,956 to 4,964 triangles and 12 to 11 mesh draws. Chrome’s median animation-frame interval at spawn was 16.7 ms in both local checks.
+
 The private Hugging Face dataset holds the versioned map release. Its companion bucket provides a file-oriented copy with the same paths. [Dataset](https://huggingface.co/datasets/michaelmcneil/rice-open-campus-map) · [Bucket](https://huggingface.co/buckets/michaelmcneil/rice-open-campus-map-bucket)
 
 Build into a fresh directory so local research files from previous exports stay out of the upload.
