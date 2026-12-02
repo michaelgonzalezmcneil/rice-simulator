@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { destinations } from './campus-places.js';
+import { installPassport } from './passport.js';
 import { installFieldGuide } from './field-guide.js';
 import { characterEditor } from './character.js';
 import { campusSky, solarElevation } from './atmosphere.js';
@@ -26,7 +27,7 @@ function startupError(message, error) {
   $('character').hidden=true;
   $('error').textContent = message;
   $('error').hidden = false;
-  for (const id of ['start-race', 'walk-open', 'source-open']) $(id).disabled = true;
+  for (const id of ['start-race', 'walk-open', 'passport-open', 'source-open']) $(id).disabled = true;
   $('hud').hidden = true;
   $('touch').hidden = true;
 }
@@ -166,6 +167,8 @@ function run(quad) {
     }
   }
   function focusScene() { renderer.domElement.focus({preventScroll:true}); }
+  const passportDialog = $('passport-dialog');
+  const recordCollegeVisit = installPassport(passportDialog, $('passport-open'), $('passport-announcement'), clearInput);
   const directory=$('destinations');
   for(const [index,[name,kind]] of destinations.entries()){
     $(kind+'-options').append(new Option(name,index));
@@ -178,6 +181,7 @@ function run(quad) {
         if(!blocked(sx,sz)){parked.set(sx,sz);break;}
       }
     }
+    recordCollegeVisit(x,z);
     speed=0;heading=angle;yaw=mounted?0:angle;pitch=.12;
     cameraAngle=angle;cameraPitch=pitch;visualHeading=angle;
     clearInput();focusScene();
@@ -235,7 +239,7 @@ function run(quad) {
       if(screen==='character'&&event.code==='Escape'){restoreLook();setScreen('title');}
       return;
     }
-    if(fieldGuide.sourcesOpen || event.target.closest?.('select,input'))return;
+    if(passportDialog.open || fieldGuide.sourcesOpen || event.target.closest?.('select,input'))return;
     if(event.ctrlKey||event.metaKey||event.altKey||!allowed.test(event.code))return;
     if(event.code==='Space'&&event.target.closest?.('button'))return;
     event.preventDefault();keys.add(event.code);
@@ -438,7 +442,10 @@ function run(quad) {
       marker.visible = Math.hypot(x-pos.x,z-pos.y)>4 && !photo;
       marker.position.set(x,elevation(x,z)+.245,z);
     }
-    if(now-lastMap>50){fieldGuide.update(pos.x,pos.y);drawMap();lastMap=now;}
+    if(now-lastMap>50){
+      recordCollegeVisit(pos.x,pos.y);
+      fieldGuide.update(pos.x,pos.y);drawMap();lastMap=now;
+    }
     updateLamps(pos.x,pos.y,daylight);
     renderer.render(scene,camera);
   }

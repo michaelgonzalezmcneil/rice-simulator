@@ -41,6 +41,7 @@
     <div id="view"></div>
     <div id="hud" class="hud">
       <div class="location"><span class="live-dot"></span><strong id="location">Sallyport</strong><span id="player-name" hidden></span><span id="mode">ON FOOT</span></div>
+      <div id="passport-announcement" class="passport-announcement" role="status"></div>
       <div id="race-hud" class="race-hud" hidden>
         <div class="eyebrow" id="race-progress">SCOOTER LOOP</div>
         <div id="clock" class="clock">0:00.00</div>
@@ -94,6 +95,7 @@
       </select>
     </label>
     <button id="walk-open" class="quiet-button guide-walk" type="button" aria-controls="walk-panel" aria-expanded="false">Quad photo walk <span aria-hidden="true">→</span></button>
+    <button id="passport-open" class="quiet-button guide-walk" type="button" aria-haspopup="dialog">Passport</button>
     <div class="activity">
       <span class="eyebrow">TIME TRIAL</span>
       <h2>Quad Scooter Loop</h2>
@@ -101,6 +103,17 @@
       <button id="start-race" class="secondary">Start scooter loop <span aria-hidden="true">→</span></button>
     </div>
   </aside>
+  <dialog id="passport-dialog" class="source-dialog" aria-labelledby="passport-title">
+    <div class="source-heading">
+      <h2 id="passport-title">College passport</h2>
+      <form method="dialog"><button class="quiet-button close-button" aria-label="Close passport" autofocus>×</button></form>
+    </div>
+    <div class="source-content">
+      <p id="passport-progress"></p>
+      <p>Reach each college’s outdoor stop to earn its stamp.</p>
+      <ul class="passport-list" role="list" aria-label="Residential college stamps"></ul>
+    </div>
+  </dialog>
   <dialog id="source-dialog" class="source-dialog" aria-labelledby="source-title" data-photo-ui>
     <div class="source-heading">
       <h2 id="source-title">Sources &amp; credits</h2>
