@@ -1,6 +1,7 @@
 import * as T from 'three';
 import campus from './campus.json';
 import { inside, blocked, polygonIndex } from './geography.js';
+import { Grid } from './vendor/campus-toolkit/grid.js';
 import landmarks from './landmarks.json';
 import { destinations, isMcMurtryCommons } from './campus-places.js';
 import { addCollegeArchitecture, addDuncanCommons, addMcMurtryCommons } from './college-architecture.js';
@@ -652,15 +653,26 @@ export function createWorld(parent, capture, releasedQuad = false) {
   const tuftMaterial = material(0x8ca34f);
   const tufts = new T.InstancedMesh(tuftGeometry,tuftMaterial,1500);
   const dummy = new T.Object3D();
+  const pathClearance = 2;
+  const nearbyPaths = new Grid();
+  // Index each segment's expanded bounds so a tuft only tests nearby paths.
+  for (const [, points] of campus.paths) {
+    for (let i = 1; i < points.length; i++) {
+      const [a, b] = points[i - 1], [u, v] = points[i];
+      const dx = u - a, dz = v - b;
+      nearbyPaths.add([a, b, dx, dz, dx * dx + dz * dz || 1],
+        Math.min(a, u) - pathClearance, Math.min(b, v) - pathClearance,
+        Math.max(a, u) + pathClearance, Math.max(b, v) + pathClearance);
+    }
+  }
   let count = 0;
   for(let i=0;i<3600 && count<1500;i++){
     const x=-48+246*random(),z=-53+78*random();
     if(Math.abs(z)<7||blocked(x,z)||onQuadLandscape(x,z)||x<15&&x>-13)continue;
-    if(campus.paths.some(([,points])=>points.slice(1).some(([u,v],j)=>{
-      const [a,b]=points[j], dx=u-a,dz=v-b;
-      const t=T.MathUtils.clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1),0,1);
-      return Math.hypot(x-a-dx*t,z-b-dz*t)<2;
-    })))continue;
+    if (nearbyPaths.at(x, z).some(([a, b, dx, dz, lengthSquared]) => {
+      const t = T.MathUtils.clamp(((x - a) * dx + (z - b) * dz) / lengthSquared, 0, 1);
+      return Math.hypot(x - a - dx * t, z - b - dz * t) < pathClearance;
+    })) continue;
     const size=.33+random()*.8;
     dummy.position.set(x,elevation(x,z)+.11*size,z);dummy.rotation.set(.25,random()*Math.PI*2,.15);
     dummy.scale.set(size,size,size);dummy.updateMatrix();
