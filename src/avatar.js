@@ -122,6 +122,7 @@ export function avatar(){
   const ink=stamp.getContext('2d');ink.textAlign='center';ink.fillStyle='white';
   ink.font='bold 123px Georgia';ink.fillText('RICE',256,120);
   const logoMat=new T.MeshBasicMaterial({map:new T.CanvasTexture(stamp),transparent:true,depthWrite:false});
+  logoMat.userData.reflectLettering=true;
   // Wrap the lettering around the chest so it sits on the garment in three-quarter views.
   const pos=[],uv=[],idx=[];
   for(let i=0;i<=12;i++){

@@ -1098,6 +1098,7 @@ function collegeSigns(parent) {
     ink.fillStyle='#fffdf7';ink.font='42px Georgia';ink.fillText(name,22,133,468);
     const map=new T.CanvasTexture(label);map.colorSpace=T.SRGBColorSpace;
     const mesh=new T.Mesh(panel,new T.MeshBasicMaterial({map,side:T.DoubleSide}));
+    mesh.material.userData.reflectLettering=true;
     const base=elevation(sx,sz);
     mesh.position.set(sx,base+1.48,sz);
     mesh.rotation.y=Math.atan2(-Math.cos(angle),-Math.sin(angle));parent.add(mesh);

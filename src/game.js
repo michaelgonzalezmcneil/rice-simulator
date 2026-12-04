@@ -10,7 +10,7 @@ import { campusSky, solarElevation } from './atmosphere.js';
 import { avatar } from './avatar.js';
 import { scooter, box, createWorld, route, spawn } from './world.js';
 import { blocked, placeName, withinCampus } from './geography.js';
-import { campusAtlas, campusCompass, campusMap } from './campus-map.js';
+import { campusAtlas, campusCompass, campusMap, northUpPoint } from './campus-map.js';
 import { elevation } from './terrain.js';
 import { loadReleasedCampus, loadReleasedQuad, releasedCrowns } from './released-quad.js';
 import { streamReleasedTrees } from './released-trees.js';
@@ -420,7 +420,7 @@ function run(quad, paving) {
       mapToggle.getAttribute('aria-expanded')==='false' && $('controls').hidden;
   }
   function orbit(dx,dy,scale) {
-    yaw+=dx*scale;
+    yaw-=dx*scale;
     pitch=T.MathUtils.clamp(pitch+dy*scale*.5,.06,.95);
   }
   canvas.addEventListener('pointerdown',event=>{
@@ -498,7 +498,7 @@ function run(quad, paving) {
   function simulate(dt, now) {
     if(passportDialog.open || fieldGuide.sourcesOpen)clearInput();
     const forward=Number(has('KeyW','ArrowUp'))-Number(has('KeyS','ArrowDown'));
-    const turn=Number(has('KeyD','ArrowRight'))-Number(has('KeyA','ArrowLeft'));
+    const turn=Number(has('KeyA','ArrowLeft'))-Number(has('KeyD','ArrowRight'));
     if(forward||turn)fieldGuide.exitPhotoView();
     const previousX=pos.x, previousZ=pos.y;
     const sprint=has('ShiftLeft','ShiftRight');
@@ -592,6 +592,12 @@ function run(quad, paving) {
   }
 
   const aim=new T.Vector3(), goal=new T.Vector3();
+  function lookAtCampus(x,y,z) {
+    // Camera positions and targets come from the same local frame as the collision data.
+    sky.position.copy(camera.position);
+    camera.position.applyMatrix4(scene.matrix);
+    camera.lookAt(aim.set(x,y,z).applyMatrix4(scene.matrix));
+  }
   let last=performance.now(), lastMap=0;
   let cameraAngle=0, cameraPitch=pitch, visualHeading=0;
   function dampAngle(current,target,amount){
@@ -652,13 +658,13 @@ function run(quad, paving) {
         contactShadow(46,0,ground);
         const portrait=camera.aspect<1 && viewWidth<=650;
         camera.position.set(46+(portrait?4.25:2.93),ground+1.28,.44);
-        camera.lookAt(46,ground+.99,0);updateLamps(46,0,daylight);
+        lookAtCampus(46,ground+.99,0);updateLamps(46,0,daylight);
       }else{
         const drift=reduceMotion?0:Math.sin(now*.000047)*4;
         camera.position.set(camera.aspect<1?-87:-68,22,-33+drift);
-        camera.lookAt(8,11,camera.aspect<1?-3:-7);updateLamps(-7,0,daylight);
+        lookAtCampus(8,11,camera.aspect<1?-3:-7);updateLamps(-7,0,daylight);
       }
-      sky.position.copy(camera.position);renderer.render(scene,camera);return;
+      renderer.render(scene,camera);return;
     }
     prepareWalkingView = false;
     renderWalkingView(now, dt, daylight);
@@ -693,13 +699,11 @@ function run(quad, paving) {
     if (photo) {
       const [tx,tz] = photo.target;
       camera.position.set(pos.x,base+1.65,pos.y);
-      camera.lookAt(tx,elevation(tx,tz)+photo.aimHeight,tz);
+      lookAtCampus(tx,elevation(tx,tz)+photo.aimHeight,tz);
     } else {
       camera.position.copy(goal);
-      aim.set(pos.x+Math.cos(angle)*3.3,base+altitude+1.55,pos.y+Math.sin(angle)*3.3);
-      camera.lookAt(aim);
+      lookAtCampus(pos.x+Math.cos(angle)*3.3,base+altitude+1.55,pos.y+Math.sin(angle)*3.3);
     }
-    sky.position.copy(camera.position);
     player.group.visible = vehicle.visible = !photo;
     blob.visible=!photo&&!flying;
     player.group.position.set(pos.x,base+altitude+(mounted?.23:0),pos.y);
@@ -730,6 +734,19 @@ function run(quad, paving) {
     updateLamps(pos.x,pos.y,daylight);
     renderer.render(scene,camera);
   }
+  // Apply the geographic orientation after the local meshes have been batched.
+  const [eastX,southX]=northUpPoint(1,0);
+  const [eastZ,southZ]=northUpPoint(0,1);
+  scene.matrixAutoUpdate=false;
+  scene.matrix.set(eastX,0,eastZ,0, 0,1,0,0, southX,0,southZ,0, 0,0,0,1);
+  scene.matrixWorldNeedsUpdate=true;
+  // The scene transform reflects lettering attached to meshes. Billboard sprites face the camera.
+  scene.traverse(object=>{
+    if (!object.material?.userData.reflectLettering) return;
+    const { map } = object.material;
+    map.repeat.x=-1;
+    map.offset.x=1;
+  });
   renderer.domElement.tabIndex=-1;
   frame(performance.now());
   renderer.setAnimationLoop(frame);

@@ -8,7 +8,7 @@ const eastX = -.88 / axisLength;
 const eastZ = .475 / axisLength;
 const southX = eastZ;
 const southZ = -eastX;
-const northUpPoint = (x, z) => [eastX * x + eastZ * z, southX * x + southZ * z];
+export const northUpPoint = (x, z) => [eastX * x + eastZ * z, southX * x + southZ * z];
 
 export function campusAtlas(route, northUp = false) {
   const points=campus.boundary;
@@ -94,17 +94,18 @@ export function campusCompass(canvas, northMarker, { atlas, minX, minZ }) {
   const center = canvas.width / 2;
   const scale = 3.6;
   // The original campus projection rotates geographic north into this X/Z vector.
-  const north = Math.atan2(-0.88, -0.475);
+  const north = Math.atan2(-southZ, -southX);
   return (x, z, heading, parked) => {
     const rotation = -Math.PI / 2 - heading;
     const northOnScreen = north + rotation;
     const rim = 39;
-    northMarker.style.left = `${50 + Math.cos(northOnScreen) * rim}%`;
+    northMarker.style.left = `${50 - Math.cos(northOnScreen) * rim}%`;
     northMarker.style.top = `${50 + Math.sin(northOnScreen) * rim}%`;
     ctx.fillStyle = '#d0d5ce';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.save();
     ctx.translate(center, center);
+    ctx.scale(-1, 1);
     ctx.rotate(rotation);
     ctx.scale(scale, scale);
     ctx.drawImage(atlas, minX - x, minZ - z);
@@ -117,7 +118,7 @@ export function campusCompass(canvas, northMarker, { atlas, minX, minZ }) {
       const reach = Math.min(1, canvas.width * 0.35 / Math.hypot(dx, dz));
       const cos = Math.cos(rotation);
       const sin = Math.sin(rotation);
-      drawScooter(ctx, center + (dx * cos - dz * sin) * reach, center + (dx * sin + dz * cos) * reach);
+      drawScooter(ctx, center - (dx * cos - dz * sin) * reach, center + (dx * sin + dz * cos) * reach);
     }
 
     ctx.save();
