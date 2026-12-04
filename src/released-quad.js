@@ -78,13 +78,14 @@ export async function loadReleasedCampus(paving, detailedBuildingNames) {
   const view = new DataView(bytes);
   const loader = new GLTFLoader();
   const group = releaseGroup('Rice Open Campus Map · Full campus');
+  const measuredIndices = new Set(campus.measuredIndices);
   let offset = 0;
   for (let index = 0; index < campus.modelCount; index++) {
     const length = view.getUint32(offset, true);
     offset += 4;
     if (length < 12 || offset + length > bytes.byteLength) throw new Error('Invalid campus model length');
     // The game keeps authored buildings in both map modes.
-    if (index !== campus.lovettIndex && !detailedBuildingNames.has(campus.modelNames[index])) {
+    if (!measuredIndices.has(index) && index !== campus.lovettIndex && !detailedBuildingNames.has(campus.modelNames[index])) {
       const { scene } = await loader.parseAsync(bytes.slice(offset, offset + length), '');
       if (campus.modelNames[index] === 'Fondren Library') finishFondren(scene);
       addLayer(group, scene);
