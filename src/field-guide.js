@@ -82,7 +82,7 @@ export function installFieldGuide(goToViewpoint, focusScene, orientToward) {
     } else {
       content.append(element('p', 'Rice Simulator uses OpenStreetMap and USGS survey data, with authored exterior details informed by reference photographs.'));
       const dataset = link('Download the public Rice Open Campus Map on Hugging Face',
-        'https://huggingface.co/datasets/michaelmcneil/rice-open-campus-map-public');
+        'https://huggingface.co/datasets/michaelmcneil/ricesimulator');
       dataset.className = 'source-dataset';
       content.append(dataset);
       const base = addDetails(content, 'Map data and elevation');

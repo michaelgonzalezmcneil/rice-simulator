@@ -70,6 +70,8 @@ hf download michaelmcneil/ricesimulator \
 npm run build
 ```
 
+The pinned revision reproduces the game’s shipped map. The latest public dataset also hosts the interactive 3D preview and updated building inventory.
+
 Set `RICE_MAP_RELEASE` to use an export in another directory. The build embeds the Quad startup scene and tree placements in `index.html` and writes the full terrain, ground details, and building GLBs to `campus-models.glbpack.gz`. The playable campus downloads the compressed archive in the background and switches to the full map when it is ready. Lovett Hall is rendered from simulator geometry in both map modes, including the Sallyport stonework and vault. Trees start with lightweight meshes at the release’s placements. After Play starts and the campus archive settles, the browser fetches nearby tiles of the original tree geometry. Each tile replaces its lightweight trees when ready. Distant tiles are unloaded, and lightweight trees cover missing downloads. Movement, collision, and scooter navigation use the existing simulator data in the same coordinate frame.
 
 Serve `index.html`, `campus-models.glbpack.gz`, and the generated `campus-trees/` directory from the same root. GitHub Pages deploys them from the root of `main`, so commit the generated assets after rebuilding.
@@ -163,7 +165,7 @@ Lovett Hall, including the Sallyport, went from 12,480 to 16,084 triangles and 1
 
 The private Hugging Face dataset holds the versioned map release. Its companion bucket provides a file-oriented copy with the same paths. [Dataset](https://huggingface.co/datasets/michaelmcneil/rice-open-campus-map) · [Bucket](https://huggingface.co/buckets/michaelmcneil/rice-open-campus-map-bucket)
 
-Build into a fresh directory so local research files from previous exports stay out of the upload. Install `huggingface_hub==2.1.1` in the Python environment used for the public sync.
+Build into a fresh directory so local research files from previous exports stay out of the upload. Once published, the preview models, flyover, label references, and vegetation credits must stay in the private source so public sync can retain them. Install `huggingface_hub==2.1.1` in the Python environment used for the public sync.
 
 ```sh
 export_dir=$(mktemp -d)

@@ -35,7 +35,16 @@ REQUIRED_FILES = {
     "sources/field-guide.tsv", "sources/sources.tsv",
     "toolkit/rice.json", "vegetation/lawns.json", "vegetation/trees.csv",
 }
-OPTIONAL_FILES = {
+PREVIEW_FILES = {
+    "images/campus-flyover.mp4",
+    "preview/academic-quad.glb",
+    "preview/rice-campus.glb",
+    "sources/preview-building-labels.tsv",
+    "sources/stanford-vegetation/ATTRIBUTION.txt",
+    "sources/stanford-vegetation/LICENCE.txt",
+    "sources/stanford-vegetation/NOTICE.txt",
+}
+OPTIONAL_FILES = PREVIEW_FILES | {
     "images/hermann-park.png", "images/rice-village.png",
     "sources/naip/rice-campus-naip-2024.json", "sources/naip/rice-campus-naip-2024.tif",
 }
@@ -65,6 +74,8 @@ def release_files(source, load_json):
     ):
         raise RuntimeError("Unexpected Rice map release manifest")
     selected = REQUIRED_FILES | building_paths | layer_paths | (OPTIONAL_FILES & source.keys())
+    if selected & PREVIEW_FILES and (missing_preview := PREVIEW_FILES - selected):
+        raise RuntimeError(f"Incomplete campus preview: {sorted(missing_preview)}")
     if missing := selected - source.keys():
         raise RuntimeError(f"Missing Rice release files: {sorted(missing)}")
     for record in buildings + layers:
@@ -113,6 +124,8 @@ def publish(api):
 
     public = files_at(api, PUBLIC, public_info.sha)
     extra = public.keys() - selected - HUB_FILES
+    if missing_preview := extra & PREVIEW_FILES:
+        raise RuntimeError(f"Release would remove published campus preview files: {sorted(missing_preview)}")
     unknown = {
         path for path in extra
         if path not in OPTIONAL_FILES and not BUILDING_PATH.fullmatch(path)
