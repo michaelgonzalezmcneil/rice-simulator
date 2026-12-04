@@ -8,7 +8,7 @@ Plain JavaScript and Three.js handle rendering, movement, and the scooter trial.
 
 [Play Rice Simulator](https://ricesimulator.com/).
 
-[Download the public Rice Open Campus Map dataset](https://huggingface.co/datasets/michaelmcneil/rice-open-campus-map-public) for 3D building, terrain, and vegetation assets.
+[Download the public Rice Open Campus Map dataset](https://huggingface.co/datasets/michaelmcneil/ricesimulator) for 3D building, terrain, and vegetation assets.
 
 ```sh
 python3 tools/serve.py
@@ -59,14 +59,15 @@ npm run build
 python3 tools/serve.py
 ```
 
-To reproduce the deployed map assets, download the pinned public release:
+To reproduce the deployed map assets, build from the pinned public dataset. This revision includes 2,381 tree placements and their matching tree geometry.
 
 ```sh
-hf download michaelmcneil/rice-open-campus-map-public \
-  --repo-type dataset --revision 196f2a7014b8010f9cd77d9a1976a71138b96c91 \
+hf download michaelmcneil/ricesimulator \
+  --repo-type dataset --revision f242f57925e38dec160eb171507c6d8998cef006 \
   --include 'metadata/*.json' --include 'buildings/*.glb' \
   --include 'ground/*.glb' --include 'vegetation/trees.csv' \
   --include 'vegetation/trees.glb' --local-dir release
+npm run build
 ```
 
 Set `RICE_MAP_RELEASE` to use an export in another directory. The build embeds the Quad startup scene and tree placements in `index.html` and writes the full terrain, ground details, and building GLBs to `campus-models.glbpack.gz`. The playable campus downloads the compressed archive in the background and switches to the full map when it is ready. Lovett Hall is rendered from simulator geometry in both map modes, including the Sallyport stonework and vault. Trees start with lightweight meshes at the release’s placements. After Play starts and the campus archive settles, the browser fetches nearby tiles of the original tree geometry. Each tile replaces its lightweight trees when ready. Distant tiles are unloaded, and lightweight trees cover missing downloads. Movement, collision, and scooter navigation use the existing simulator data in the same coordinate frame.
