@@ -6,6 +6,8 @@ import { addMasonry } from './masonry.js';
 import { addAndersonHall } from './anderson-hall.js';
 import { addDuncanHall } from './duncan-hall.js';
 import { addHerringHall } from './herring-hall.js';
+import { addHerzsteinHall } from './herzstein-hall.js';
+import { originMeters } from './terrain.json';
 import { addEastQuadBuilding, sewallEntranceGrade } from './east-quad-buildings.js';
 import { addSouthQuadBuilding } from './south-quad-buildings.js';
 import { addResidentialCollege } from './residential-colleges.js';
@@ -1206,6 +1208,7 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
   const roofByBuilding=new Map(campus.roofs.map(([id,points,indices])=>[id,{points,indices}]));
   const detailedHalls = new Map([
     ['Herring Hall', addHerringHall],
+    ['Herzstein Hall', addHerzsteinHall],
     ['Duncan Hall', addDuncanHall],
     ['M.D. Anderson Hall', addAndersonHall]
   ]);
@@ -1235,7 +1238,10 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
     if (hall || addResidentialCollege(scene, modelName, p, h, box, surface, roof, holes)
       || addEastQuadBuilding(scene, name, p, h, box, surface, roof)
       || addSouthQuadBuilding(scene, name, p, h, box, surface, roof)) {
-      liftSince(scene, first, name === 'Sewall Hall' ? sewallEntranceGrade(p) : elevation(...center));
+      const grade = name === 'Sewall Hall' ? sewallEntranceGrade(p)
+        : name === 'Herzstein Hall' ? 14.38 - originMeters
+        : elevation(...center);
+      liftSince(scene, first, grade);
       keepDetailedBuilding(modelName, first);
       continue;
     }

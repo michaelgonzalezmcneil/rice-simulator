@@ -426,6 +426,14 @@
       "url": "https://magazine.rice.edu/winter-2026/chao-college-comes-life",
       "rights": "Linked as a reference.",
       "category": "Project history"
+    },
+    "herzstein-rice": {
+      "title": "Historic Echoes",
+      "creator": "Rice Magazine",
+      "date": "Fall 2026",
+      "url": "https://magazine.rice.edu/fall-2026/historic-echoes",
+      "rights": "Linked as a reference.",
+      "category": "Architectural reference"
     }
   },
   "baseReferences": [
@@ -1104,6 +1112,21 @@
           "source": "brochstein-remodel",
           "viewpoint": "Café interior visible through the glass",
           "use": "Counter massing"
+        }
+      ]
+    },
+    {
+      "name": "Herzstein Hall",
+      "position": [
+        48,
+        -21
+      ],
+      "note": "Herzstein Hall stands to the left as you enter the Academic Quad through the Sallyport. Look for its arched brick façade and red tile roof.",
+      "references": [
+        {
+          "source": "herzstein-rice",
+          "viewpoint": "South elevation facing the Academic Quad",
+          "use": "Eleven façade bays, rose brick and tiled roof"
         }
       ]
     }
