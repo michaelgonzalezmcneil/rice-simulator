@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { packTreeTiles } from './pack-tree-tiles.mjs';
 import { simulatorXZ } from './map-frame.mjs';
@@ -12,6 +12,10 @@ export async function packPlayableCampus(readRelease, buildings) {
     return layer;
   }).concat(buildings);
 
+  const roofs = JSON.parse(await readFile(new URL('../src/lidar-roofs.json', import.meta.url), 'utf8'));
+  const measuredPaths = new Set(Object.values(roofs).map(roof => roof.path));
+  const measuredIndices = geometry.flatMap(({ path }, index) => measuredPaths.has(path) ? [index] : []);
+  if (measuredIndices.length !== measuredPaths.size) throw new Error('Measured roofs differ from the release inventory');
   const lovettIndex = geometry.findIndex(({ name }) => name === 'Lovett Hall');
   if (lovettIndex < 0) throw new Error('Missing Lovett Hall in the release manifest');
 
@@ -39,6 +43,7 @@ export async function packPlayableCampus(readRelease, buildings) {
   });
   if (!placements.length) throw new Error('The map release has no tree placements');
   return {
+    measuredIndices,
     modelCount: geometry.length,
     modelNames: geometry.map(({ name }) => name ?? null),
     lovettIndex,

@@ -1,3 +1,4 @@
+import measuredRoofs from './lidar-roofs.json';
 import { isRouteOak } from './route-oaks.mjs';
 import { treeTileKey } from './tree-tile-grid.mjs';
 import { liveOakPrototype } from './live-oak.js';
@@ -1228,7 +1229,8 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
       continue;
     }
     const isLibrary=name==='Fondren Library';
-    const h=isLibrary?landmarks.libraryBase:height;
+    const measuredRoof = measuredRoofs[index];
+    const h = measuredRoof?.wall ?? (isLibrary ? landmarks.libraryBase : height);
     const center = mappedOutline.reduce(([x,z],[a,b])=>
       [x+a/mappedOutline.length,z+b/mappedOutline.length],[0,0]);
     const roof = roofByBuilding.get(index);
@@ -1241,6 +1243,20 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
     if (hall || addResidentialCollege(scene, modelName, p, h, box, surface, roof, holes)
       || addEastQuadBuilding(scene, name, p, h, box, surface, roof)
       || addSouthQuadBuilding(scene, name, p, h, box, surface, roof)) {
+      if (measuredRoof) {
+        // Retain the authored facade and roof details at the surveyed roof height.
+        const meshes = scene.children.slice(first);
+        const bounds = new T.Box3();
+        for (const mesh of meshes) bounds.expandByObject(mesh);
+        const peak = Math.max(...measuredRoof.vertices.map(vertex => vertex[2]));
+        if (bounds.max.y > 0) {
+          const scale = peak / bounds.max.y;
+          for (const mesh of meshes) {
+            mesh.position.y *= scale;
+            mesh.scale.y *= scale;
+          }
+        }
+      }
       const grade = name === 'Sewall Hall' ? sewallEntranceGrade(p)
         : name === 'Herzstein Hall' ? 14.38 - originMeters
         : elevation(...center);
@@ -1267,8 +1283,23 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
     if (jonesServery) addJonesCentralSouth(scene, jonesServery, box, surface);
     if (wiessServery) addWiessDiningHall(scene, wiessServery, box, surface);
     surface(scene,p,isLibrary?libraryBrick:wall,h+3,-3,holes);
-    surface(scene,p,trim,.32,h,holes);
-    if(roof){
+    if (!measuredRoof) surface(scene,p,trim,.32,h,holes);
+    if (measuredRoof) {
+      const positions = measuredRoof.vertices.flatMap(([x,z,y]) => [x,y,z]);
+      const geometry = new T.BufferGeometry();
+      geometry.setAttribute('position', new T.Float32BufferAttribute(positions,3));
+      // Survey triangles are wound in the horizontal x/z plane.
+      const indices = measuredRoof.indices.slice();
+      for (let i=0; i<indices.length; i+=3) {
+        const a=measuredRoof.vertices[indices[i]], b=measuredRoof.vertices[indices[i+1]], c=measuredRoof.vertices[indices[i+2]];
+        if ((b[0]-a[0])*(c[1]-a[1])>(b[1]-a[1])*(c[0]-a[0])) {
+          [indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];
+        }
+      }
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      scene.add(new T.Mesh(geometry,(roof || name === 'McNair Hall' || name === 'Humanities Building') ? tile : granite));
+    } else if(roof){
       const geometry=new T.BufferGeometry();
       geometry.setAttribute('position',new T.Float32BufferAttribute(roof.points.flat(),3));
       const faces=[];
@@ -1362,7 +1393,11 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
     addCollegeArchitecture(scene,name,p,h,box);
     if (jonesServery) addMartelStairTower(scene, name, mappedOutline, h, box);
     liftSince(scene,first,elevation(...center));
-    if (jonesServery || wiessServery) keepDetailedBuilding(name, first);
+    if (measuredRoof && releasedQuad) {
+      const meshes = scene.children.slice(first);
+      capture?.("buildings", name, meshes);
+      detailedBuildings.add(...meshes);
+    } else if (jonesServery || wiessServery) keepDetailedBuilding(name, first);
     else capture?.("buildings", name, scene.children.slice(first));
   }
   if (releasedQuad) {
