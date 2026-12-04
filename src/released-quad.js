@@ -7,6 +7,7 @@ import fondren from 'rice-quad:fondren';
 import campus from 'rice-quad:campus';
 import frame from 'rice-quad:frame';
 import { elevation } from './terrain.js';
+import { addMasonry } from './masonry.js';
 
 export const releasedCrowns = campus.crowns;
 
@@ -33,12 +34,36 @@ function addLayer(group, scene) {
   group.add(scene);
 }
 
+function finishFondren(scene) {
+  // The released model has separate flat-color brick, limestone, relief
+  // panels, glazing and frame materials, but no material names.
+  const finished = new Set();
+  scene.traverse(object => {
+    const material = object.material;
+    if (!material?.isMeshStandardMaterial || material.map || finished.has(material)) return;
+    finished.add(material);
+    const { r, g, b } = material.color;
+    if (r > .35 && r > g * 1.9) {
+      material.color.set(r < .5 ? 0xb98e70 : 0xc49777);
+      addMasonry(material, true);
+    } else if (r > .75 && g > .6) {
+      material.color.set(0xded4c4);
+    } else if (r > .6 && g > .4) {
+      material.color.set(0xb9a48d);
+    } else if (b > g && g > r * 1.35) {
+      material.color.set(0x50616a);
+      material.roughness = .35;
+    }
+  });
+}
+
 export async function loadReleasedQuad(paving) {
   const loader = new GLTFLoader();
   const layers = await Promise.all([terrain, paths, fondren].map(bytes =>
     loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '')
   ));
   const quad = releaseGroup('Rice Open Campus Map · Academic Quad');
+  finishFondren(layers[2].scene);
   for (const { scene } of layers) addLayer(quad, scene);
   finishReleasedPaths(layers[1].scene, paving);
   return quad;
@@ -61,6 +86,7 @@ export async function loadReleasedCampus(paving, detailedBuildingNames) {
     // The game keeps authored buildings in both map modes.
     if (index !== campus.lovettIndex && !detailedBuildingNames.has(campus.modelNames[index])) {
       const { scene } = await loader.parseAsync(bytes.slice(offset, offset + length), '');
+      if (campus.modelNames[index] === 'Fondren Library') finishFondren(scene);
       addLayer(group, scene);
       // The second model is the ground bundle, including the Quad paths.
       if (index === 1) finishReleasedPaths(scene, paving);

@@ -1,12 +1,15 @@
 import * as T from 'three';
 import { stadiumPoint, field, fieldHeight, stadiumWalks, walkwayHeight, west } from './stadium-layout.js';
+import { addMasonry } from './masonry.js';
 
 const matte = color => new T.MeshStandardMaterial({ color, roughness: .9 });
 const concrete = matte(0xa8a399), lightConcrete = matte(0xc2b9a8), shadowConcrete = matte(0x817d77);
 const aluminum = matte(0xc8c9c4), navy = matte(0x102a42), trim = matte(0xecede0);
 const steel = matte(0x54616a), glass = matte(0x4a616d), brick = matte(0x936c59);
+const chairback = matte(0x16334d), premiumChairback = matte(0x243e57);
 const gold = matte(0xebbb48);
 const floodLamp = new T.MeshBasicMaterial({ color: 0xfff0c9 });
+addMasonry(brick, true);
 
 export function addRiceStadium(parent, box, lightRoot) {
   const add = (u,y,v,wide,height,long,material) => {
@@ -83,10 +86,19 @@ export function addRiceStadium(parent, box, lightRoot) {
     paint(yards,103,(10+i)*step,Math.PI/2,42,64);
     paint(yards,width-103,(10+i)*step,-Math.PI/2,42,64);
   }
-  ink.fillStyle='#102a42';
-  ink.fillRect(width/2-39,height/2-63,78,126);
-  ink.fillStyle='#f0f3e3';
-  paint('RICE',width/2,height/2,Math.PI/2,52,100);
+  ink.save();
+  ink.translate(width / 2, height / 2);
+  ink.rotate(Math.PI / 2);
+  ink.font = 'italic bold 166px Georgia, serif';
+  ink.textAlign = 'center';
+  ink.textBaseline = 'middle';
+  ink.lineJoin = 'round';
+  ink.lineWidth = 8;
+  ink.strokeStyle = '#ededdd';
+  ink.fillStyle = '#102a42';
+  ink.strokeText('R', 0, 8);
+  ink.fillText('R', 0, 8);
+  ink.restore();
   const pitchMap=new T.CanvasTexture(pitch);pitchMap.colorSpace=T.SRGBColorSpace;pitchMap.anisotropy=4;
   const pitchMaterial=new T.MeshStandardMaterial({map:pitchMap,roughness:.94});
   pitchMaterial.userData.reflectLettering=true;
@@ -109,7 +121,26 @@ export function addRiceStadium(parent, box, lightRoot) {
       const v=side*(34.4+row*.97), seatY=y+.85+row*.27;
       add(0,seatY-.38,v,1.04,.76,126+row*.12,concrete);
       for(let section=-3;section<=3;section++) {
-        add(section*17.55,seatY+.079,v+.19*side,.34,.14,16.5,aluminum);
+        const u = section * 17.55;
+        // The west lower bowl has individual navy chairbacks, with a
+        // distinct premium group in the three midfield sections.
+        if (side > 0 && row < 16) {
+          const seat = Math.abs(section) <= 1 ? premiumChairback : chairback;
+          for (let chair = -12; chair <= 12; chair++) {
+            const place = u + chair * .64;
+            add(place,seatY+.21,v+.11,.38,.09,.52,seat);
+            add(place,seatY+.42,v+.31,.09,.46,.52,seat);
+          }
+        } else {
+          add(u,seatY+.079,v+.19*side,.34,.14,16.5,aluminum);
+        }
+      }
+    }
+    for (let row = 0; row < 29; row++) {
+      const rise = y + .85 + row * .27;
+      const distance = side * (34.4 + row * .97);
+      for (let aisle = -3; aisle <= 2; aisle++) {
+        add((aisle+.5)*17.55,rise+.006,distance,.94,.025,.94,lightConcrete);
       }
     }
     // Upper decks have exposed piers, a cantilever edge and center aisles.
@@ -132,6 +163,21 @@ export function addRiceStadium(parent, box, lightRoot) {
       add(u,23.5,side*96.5,.31,14.7,.31,steel);
       add(u,31.2,side*96.35,1.44,.55,3.36,steel);
       add(u,31.2,side*95.59,.115,.33,2.98,floodLamp);
+    }
+  }
+  // The eight east-side Flight Decks sit just beyond the last lower-bowl row.
+  for (let deck = -4; deck < 4; deck++) {
+    const u = (deck + .5) * 14.8;
+    const floor = y + 8.8;
+    add(u,floor-.11,-61.05,2.15,.22,5.7,shadowConcrete);
+    add(u,floor+.49,-60.02,.08,.98,5.7,steel);
+    add(u,floor+.49,-62.08,.08,.98,5.7,steel);
+    for (const end of [-1, 1]) {
+      add(u+end*2.82,floor+.49,-61.05,2.15,.98,.08,steel);
+      add(u+end*1.35,floor+.78,-60.63,.59,.09,1.96,trim);
+      for (let chair = -1; chair <= 1; chair++) {
+        add(u+end*1.35+chair*.58,floor+.53,-61.42,.44,.43,.47,chairback);
+      }
     }
   }
   add(0,9.45,94.5,.62,3.5,117,brick);

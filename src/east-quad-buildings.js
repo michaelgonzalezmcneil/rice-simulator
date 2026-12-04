@@ -10,17 +10,21 @@ const jointStone = finish(0xbb9b7e);
 const sewallTile = finish(0x9c5145);
 const oldGlass = finish(0x384c53, .42);
 const bronze = finish(0x514338, .6);
-const whiteSteel = finish(0xe4e6df, .53);
+const whiteSteel = finish(0xf3f3ed, .48);
 const greyFrame = finish(0x697573, .56);
 const pavement = finish(0xbebbb0);
 const roofMembrane = finish(0xbbbdb8);
 const pavilionGlass = new T.MeshStandardMaterial({
-  color: 0x9cb8b3, roughness: .19, transparent: true, opacity: .32, depthWrite: false,
+  color: 0xc8dbd5, roughness: .19, transparent: true, opacity: .22, depthWrite: false,
 });
+const pavilionTransomGlass = new T.MeshStandardMaterial({
+  color: 0xaac5c2, roughness: .23, transparent: true, opacity: .26, depthWrite: false,
+});
+const pavilionPavingJoint = finish(0xa9a69a);
 const cafeCounter = finish(0x7b7569);
 const cafeTop = finish(0x383b39, .63);
 const tableTop = finish(0xb8b8ad, .58);
-const seats = [finish(0x7d9b86), finish(0xbca86f), finish(0xa57865)];
+const seats = [finish(0x6c8a9a), finish(0xd5b953), finish(0xc67a47)];
 addMasonry(sewallBrick, true);
 
 const cylinder = new T.CylinderGeometry(.5, .5, 1, 10);
@@ -287,9 +291,12 @@ function pavilionFrame(shell) {
 function pavilionFacade(scene, box, frame, top) {
   const { length } = frame;
   const [u, foot, roof] = [length / 2, .18, top - .09];
+  const transom = 2.91;
   const paneHeight = roof - foot;
-  const pane = localMesh(scene, frame, glassPlane, pavilionGlass, u, foot + paneHeight / 2, 0);
-  pane.scale.set(length, paneHeight, 1);
+  const pane = localMesh(scene, frame, glassPlane, pavilionGlass, u, (foot + transom) / 2, 0);
+  pane.scale.set(length, transom - foot, 1);
+  const clerestory = localMesh(scene, frame, glassPlane, pavilionTransomGlass, u, (transom + roof) / 2, 0);
+  clerestory.scale.set(length, roof - transom, 1);
   const door = 1.92;
   const wing = (length - door) / 2;
   for (const x of [0, wing, u, length - wing, length]) {
@@ -302,8 +309,16 @@ function pavilionFacade(scene, box, frame, top) {
     }
     localBox(scene, box, frame, u + side * .14, 1.21, .12, .036, .29, .10, greyFrame);
   }
-  for (const y of [foot, roof]) {
+  for (const y of [foot, transom, roof]) {
     localBox(scene, box, frame, u, y, 0, length + .08, .105, .14, whiteSteel);
+  }
+  // The design exposes its lateral bracing in the clerestory over the glass doors.
+  const braceWidth = door + 2 * wing / 5;
+  const braceRise = roof - transom;
+  for (const direction of [-1, 1]) {
+    const brace = localBox(scene, box, frame, u, (transom + roof) / 2, -.074,
+      Math.hypot(braceWidth, braceRise), .055, .063, whiteSteel);
+    brace.rotateZ(direction * Math.atan2(braceRise, braceWidth));
   }
   localBox(scene, box, frame, u, 2.53, .02, door, .072, .10, greyFrame);
   localBox(scene, box, frame, u, .31, .033, door, .075, .12, greyFrame);
@@ -334,6 +349,18 @@ function addPavilion(scene, shell, box, surface) {
     .map(([u, v]) => frame.point(u, v));
   surface(scene, shell, pavement, .29, -.22);
   localBox(scene, box, frame, 0, .085, 0, slab, .16, slab, pavement);
+  // Saw-cut concrete joints pick up the canopy grid on the wraparound terrace.
+  for (const side of [-1, 1]) {
+    const terrace = (slab / 2 + inside) / 2 * side;
+    const terraceDepth = slab / 2 - inside;
+    for (let line = -6; line <= 6; line++) {
+      const offset = canopy * line / 6;
+      localBox(scene, box, frame, offset, .166, terrace, .018, .003, terraceDepth, pavilionPavingJoint);
+      localBox(scene, box, frame, terrace, .166, offset, terraceDepth, .003, .018, pavilionPavingJoint);
+    }
+    localBox(scene, box, frame, 0, .166, terrace, slab, .003, .018, pavilionPavingJoint);
+    localBox(scene, box, frame, terrace, .166, 0, .018, .003, slab, pavilionPavingJoint);
+  }
   localBox(scene, box, frame, 0, glassY + .14, 0, inside * 2 + .08, .28, inside * 2 + .08, roofMembrane);
   for (const [i, a] of ring.entries()) pavilionFacade(scene, box, faceFrame(a, ring[(i + 1) % ring.length]), glassY);
 
@@ -362,7 +389,7 @@ function addPavilion(scene, shell, box, surface) {
     }
   }
 
-  // Roof scoops and muted furnishings lend depth through the transparent glass.
+  // Roof scoops and café furnishings lend depth through the transparent glass.
   for (const x of [-7.65, 0, 7.65]) for (const z of [-7.65, 0, 7.65]) {
     localMesh(scene, frame, shadeGeometry, whiteSteel, x, roofY - .14, z);
   }
@@ -377,6 +404,10 @@ function addPavilion(scene, shell, box, surface) {
   for (const z of [-7.18, 7.18]) {
     pavilionTable(scene, box, frame, -inside - 2.4, z, seats[0]);
     pavilionTable(scene, box, frame, inside + 2.4, z, seats[2]);
+  }
+  for (const x of [-8.76, -4.38, 0, 4.38, 8.76]) {
+    pavilionTable(scene, box, frame, x, -inside - 2.35, seats[1]);
+    pavilionTable(scene, box, frame, x, inside + 2.35, seats[2]);
   }
 }
 

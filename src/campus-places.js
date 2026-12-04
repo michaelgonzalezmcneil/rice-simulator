@@ -14,7 +14,9 @@ export const destinations = campus.destinations.map(destination => {
   return [name, kind, x, z, Math.atan2(tz - z, tx - x)];
 }).concat([
   ['Sewall Hall', 'landmark', 9, 51, 0],
-  ['Herzstein Hall', 'landmark', 48, -21, -Math.PI / 2]
+  ['Herzstein Hall', 'landmark', 48, -21, -Math.PI / 2],
+  // Approach from the north to keep the pavilion clear of the west walk oak.
+  ['Brochstein Pavilion', 'landmark', 302, -46, Math.atan2(24, 16)]
 ], stadiumViews);
 
 // The OpenStreetMap extract labels both the servery and the round commons West Servery.

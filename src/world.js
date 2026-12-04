@@ -282,6 +282,7 @@ function balcony(scene, face, floor) {
 const libraryBrick = material(0xc79a7b);
 const libraryStone = material(0xded1be);
 const libraryArcadeShadow = material(0x584d42);
+addMasonry(libraryBrick, true);
 
 const archedWindowShape = new T.Shape();
 archedWindowShape.moveTo(-.5, 0);
@@ -1221,7 +1222,8 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
     const first=scene.children.length;
     if (stadiumBowlFootprint(name,p)) {
       addRiceStadium(scene,box);
-      capture?.("buildings", "Rice Stadium", scene.children.slice(first));
+      keepDetailedBuilding("Rice Stadium", first);
+      if (name === 'First Community Stadium') detailedBuildingNames.add(name);
       continue;
     }
     const isLibrary=name==='Fondren Library';
