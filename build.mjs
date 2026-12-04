@@ -5,16 +5,26 @@ import { packPlayableCampus } from './tools/pack-playable-campus.mjs';
 import { mapXZ, quadOrigin } from './tools/map-frame.mjs';
 
 const release = resolve(process.env.RICE_MAP_RELEASE || 'release');
+const verifiedDir = new URL('./tools/verified-buildings/', import.meta.url);
+const verifiedBuildings = JSON.parse(await readFile(new URL('manifest.json', verifiedDir), 'utf8'));
+const verifiedPaths = new Set(verifiedBuildings.map(({ path }) => path));
 const readRelease = async (path, encoding) => {
+  if (verifiedPaths.has(path)) return readFile(new URL(path.split('/').at(-1), verifiedDir), encoding);
   try {
     return await readFile(resolve(release, path), encoding);
   } catch (error) {
     throw new Error(`Could not read Rice map export: ${path} in ${release}. See README.md for setup.`, { cause: error });
   }
 };
-const [frame, buildings] = await Promise.all(
+const [frame, releasedBuildings] = await Promise.all(
   ['frame', 'buildings'].map(async name => JSON.parse(await readRelease(`metadata/${name}.json`, 'utf8')))
 );
+// The pinned release mislabels the mechanical engineering building and a train tunnel.
+const supersededNames = new Set([
+  'Maxfield Hall', 'Destination Mound Town',
+  ...verifiedBuildings.map(({ name }) => name)
+]);
+const buildings = releasedBuildings.filter(({ name }) => !supersededNames.has(name)).concat(verifiedBuildings);
 if (JSON.stringify(frame.origin.simulatorXZ) !== JSON.stringify(quadOrigin)) {
   throw new Error('The Rice map release uses a different Quad origin.');
 }

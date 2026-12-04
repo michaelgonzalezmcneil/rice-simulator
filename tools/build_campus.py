@@ -96,6 +96,9 @@ def convert(source, extension=None):
     named = {}
 
     def add_building(attrs, polygon):
+        # Hermann Park’s Destination Mound Town is artwork inside a railway tunnel.
+        if attrs.get("name") == "Destination Mound Town" and attrs.get("artwork_type") == "mural":
+            return
         if not boundary.covers(polygon.representative_point()):
             return
         if extension is not None and attrs.get("building") in ("carport", "shed", "garage") and polygon.area < 24:
