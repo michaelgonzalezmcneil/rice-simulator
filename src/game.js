@@ -70,7 +70,7 @@ function run(quad, paving) {
   renderer.domElement.setAttribute('aria-label','3D campus. Use W A S D or arrow keys to move.');
   const {sky,update:updateSky}=campusSky(scene,renderer);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const {updateLamps, groundHeight: pathHeight, fallbackLayers, fallbackTrees} = createWorld(scene, undefined, true, releasedCrowns, paving);
+  const {updateLamps, groundHeight: pathHeight, fallbackLayers, fallbackTrees, detailedBuildingNames} = createWorld(scene, undefined, true, releasedCrowns, paving);
   const groundHeight = (x,z) => stadiumHeight(x,z) ?? pathHeight(x,z);
   scene.add(quad);
   const updateTrees = streamReleasedTrees(scene, fallbackTrees);
@@ -652,7 +652,7 @@ function run(quad, paving) {
   renderer.domElement.tabIndex=-1;
   frame(performance.now());
   renderer.setAnimationLoop(frame);
-  loadReleasedCampus(paving).then(campus => {
+  loadReleasedCampus(paving, detailedBuildingNames).then(campus => {
     scene.add(campus);
     scene.remove(quad, ...fallbackLayers);
     prepareWalkingView = true;

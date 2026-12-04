@@ -226,6 +226,206 @@
       "url": "https://news.rice.edu/news/2025/rice-university-gateway-project-connect-campus-rice-village-modernize-rice-stadium",
       "rights": "Renderings linked as references for project scope.",
       "category": "Project history"
+    },
+    "duncan-exterior": {
+      "title": "Duncan Hall exterior guide",
+      "creator": "Rice University",
+      "date": "Undated building guide",
+      "url": "https://cs.rice.edu/~keith/DuncanHall/Exterior.html",
+      "rights": "Linked as a reference. Source images are credited to their rights holders.",
+      "category": "Visual reference"
+    },
+    "duncan-elevation": {
+      "title": "Duncan Hall south elevation",
+      "creator": "John Outram",
+      "date": "Project lecture notes",
+      "url": "https://outramoderne.com/44LECT%2028%20Write%20Outside.pdf#page=17",
+      "rights": "Linked as a reference. Source images are credited to their rights holders.",
+      "category": "Architect’s drawing"
+    },
+    "anderson-renovation": {
+      "title": "The Rice School of Architecture campus",
+      "creator": "Rice School of Architecture",
+      "date": "2024 project article",
+      "url": "https://arch.rice.edu/latest/news/10-things-know-about-rice-school-architectures-campus-within-campus",
+      "rights": "Linked as a reference. Source images are credited to their rights holders.",
+      "category": "Project history"
+    },
+    "anderson-west": {
+      "title": "Anderson Hall exterior photographs",
+      "creator": "Mary Ann Sullivan, Bluffton University",
+      "date": "2003 copyright date",
+      "url": "https://homepages.bluffton.edu/~sullivanm/texas/houston/ricestirling/anderson.html",
+      "rights": "Linked as a reference. Source images are credited to their rights holders.",
+      "category": "Visual reference"
+    },
+    "herring-exterior": {
+      "title": "Herring Hall exterior photographs",
+      "creator": "Mary Ann Sullivan, Bluffton University",
+      "date": "2003 copyright date",
+      "url": "https://homepages.bluffton.edu/~sullivanm/texas/houston/ricepelli/herring.html",
+      "rights": "Linked as a reference. Source images are credited to their rights holders.",
+      "category": "Visual reference"
+    },
+    "herring-roofs": {
+      "title": "Herring Hall architectural review",
+      "creator": "Architecture, American Institute of Architects",
+      "date": "1985-05",
+      "url": "https://www.usmodernist.org/AJ/A-1985-05.pdf#page=97",
+      "rights": "Linked as a reference. Source images are credited to their rights holders.",
+      "category": "Project history"
+    },
+    "humanities-project": {
+      "title": "The Humanities Building",
+      "creator": "Allan Greenberg Architect",
+      "date": "Undated project gallery",
+      "url": "https://allangreenberg.com/projects/the-humanities-building/",
+      "rights": "Linked as a reference. Source images are credited to their rights holders.",
+      "category": "Visual reference"
+    },
+    "humanities-tower": {
+      "title": "Humanities Building construction announcement",
+      "creator": "Rice News",
+      "date": "1998-10-22",
+      "url": "https://news2.rice.edu/1998/10/22/construction-on-humanities-building-to-begin-in-december/",
+      "rights": "Linked as a reference. Source images are credited to their rights holders.",
+      "category": "Project history"
+    },
+    "sewall-facade": {
+      "title": "Sewall Hall exterior photographs",
+      "creator": "Mary Ann Sullivan, Bluffton University",
+      "date": "Undated building gallery",
+      "url": "https://homepages.bluffton.edu/~Sullivanm/texas/houston/ricesewall/sewall.html",
+      "rights": "Linked as a reference. Source images are credited to their rights holders.",
+      "category": "Visual reference"
+    },
+    "sewall-welcome": {
+      "title": "In-person campus visits",
+      "creator": "Rice University Admission",
+      "date": "Undated visitor guide",
+      "url": "https://admission.rice.edu/visit/in-person-visits",
+      "rights": "Linked as a reference. Source images are credited to their rights holders.",
+      "category": "Visual reference"
+    },
+    "brochstein-project": {
+      "title": "Brochstein Pavilion",
+      "creator": "Thomas Phifer and Partners",
+      "date": "2008 completion",
+      "url": "https://www.thomasphifer.com/projects/rice-university-brochstein-pavilion/details",
+      "rights": "Linked as a reference. Source images are credited to their rights holders.",
+      "category": "Visual reference"
+    },
+    "brochstein-plan": {
+      "title": "Brochstein Pavilion floor plan",
+      "creator": "Rice Dining",
+      "date": "Floor plan in pavilion use policy",
+      "url": "https://dining.rice.edu/sites/g/files/bxs3076/files/2020-01/Brochstein-Use-Policy.compressed.Revised.pdf#page=4",
+      "rights": "Linked as a reference. Source images are credited to their rights holders.",
+      "category": "Architectural plan"
+    },
+    "brochstein-remodel": {
+      "title": "Brochstein Pavilion café renovation",
+      "creator": "Ben Rosenblum Studio",
+      "date": "2024 renovation",
+      "url": "https://www.benrosenblum.com/brochstein-pavilion",
+      "rights": "Linked as a reference. Source images are credited to their rights holders.",
+      "category": "Visual reference"
+    },
+    "baker-studio": {
+      "title": "Baker Residential College",
+      "creator": "Studio X Architects",
+      "date": "Project portfolio",
+      "url": "https://www.studioxarchitects.com/projects/baker-residential-college",
+      "rights": "Linked as a reference.",
+      "category": "Architectural reference"
+    },
+    "baker-sustainability": {
+      "title": "Baker College 2010 addition",
+      "creator": "Rice University Sustainability",
+      "date": "2010 addition",
+      "url": "https://sustainability.rice.edu/baker-college-2010-addition-leed-silver",
+      "rights": "Linked as a reference.",
+      "category": "Architectural reference"
+    },
+    "baker-archives": {
+      "title": "Rice’s early residence halls",
+      "creator": "Rice History Corner",
+      "date": "2011-02-22",
+      "url": "https://ricehistorycorner.com/2011/02/22/rices-early-residence-halls-1912-16/",
+      "rights": "Linked as a reference.",
+      "category": "Architectural reference"
+    },
+    "brown-register": {
+      "title": "Brown College National Register documentation",
+      "creator": "National Park Service",
+      "date": "National Register nomination",
+      "url": "https://atlas.thc.texas.gov/NR/pdfs/100012856/100012856.pdf#page=9",
+      "rights": "Linked as a reference.",
+      "category": "Architectural reference"
+    },
+    "mcmurtry-commons-view": {
+      "title": "McMurtry College courtyard and commons",
+      "creator": "McMurtry College",
+      "date": "Undated college gallery",
+      "url": "https://mcmurtry.rice.edu/",
+      "rights": "Linked as a reference.",
+      "category": "Architectural reference"
+    },
+    "will-rice-facilities": {
+      "title": "Will Rice residential facilities",
+      "creator": "Will Rice College",
+      "date": "Undated facilities guide",
+      "url": "https://willrice.rice.edu/pages/facilities.html",
+      "rights": "Linked as a reference.",
+      "category": "Architectural reference"
+    },
+    "will-rice-archives": {
+      "title": "South Hall north elevation",
+      "creator": "John L. Henry Collection, UT Arlington Libraries",
+      "date": "Archival exterior photograph",
+      "url": "https://mavmatrix.uta.edu/jchenry_texasarch/5882/",
+      "rights": "Linked as a reference.",
+      "category": "Architectural reference"
+    },
+    "jones-archives": {
+      "title": "Jones College records",
+      "creator": "Woodson Research Center, Rice University",
+      "date": "Archival collection",
+      "url": "https://archives.library.rice.edu/repositories/2/resources/634",
+      "rights": "Linked as a reference.",
+      "category": "Project history"
+    },
+    "martel-court": {
+      "title": "Martel College courtyard photographs",
+      "creator": "Mary Ann Sullivan, Bluffton University",
+      "date": "On-site campus photographs",
+      "url": "https://homepages.bluffton.edu/~sullivanm/texas/houston/ricemartel/graves.html",
+      "rights": "Linked as a reference.",
+      "category": "Architectural reference"
+    },
+    "hanszen-architect": {
+      "title": "Hanszen College New Wing",
+      "creator": "Kirksey Architecture",
+      "date": "Project gallery",
+      "url": "https://www.kirksey.com/portfolio/projects/rice-university-hanszen-college-new-wing",
+      "rights": "Linked as a reference.",
+      "category": "Architectural reference"
+    },
+    "lidar-b24": {
+      "title": "Houston B24 campus point cloud",
+      "creator": "USGS 3DEP",
+      "date": "2024 survey",
+      "url": "https://www.fisheries.noaa.gov/inport/item/79717",
+      "rights": "U.S. government data",
+      "category": "Measured geometry"
+    },
+    "chao-terrace": {
+      "title": "Chao College comes to life",
+      "creator": "Rice Magazine",
+      "date": "Winter 2026",
+      "url": "https://magazine.rice.edu/winter-2026/chao-college-comes-life",
+      "rights": "Linked as a reference.",
+      "category": "Project history"
     }
   },
   "baseReferences": [
@@ -410,12 +610,27 @@
         174,
         132
       ],
-      "note": "The old wing was East Hall. Look for its projecting bay windows above the brick façade.",
+      "note": "Look for the projecting oriel windows of the former East Hall, the arched Commons, and the five-story tower beside it.",
       "references": [
         {
           "source": "facilities-history",
           "viewpoint": "Old wing, facing the Baker court",
           "use": "Projecting bay windows of the former East Hall"
+        },
+        {
+          "source": "baker-studio",
+          "viewpoint": "Baker court and modern residence",
+          "use": "Four-story addition and exterior material"
+        },
+        {
+          "source": "baker-archives",
+          "viewpoint": "Historic campus photographs",
+          "use": "Baker Tower and early residential massing"
+        },
+        {
+          "source": "baker-sustainability",
+          "viewpoint": "2010 addition",
+          "use": "Four-story residential wing"
         }
       ]
     },
@@ -430,12 +645,17 @@
         -257,
         -157
       ],
-      "note": "The Commons approach pairs pale columns with blue glazed brick.",
+      "note": "A blue-brick breezeway and pale columns mark the Commons. The eight-story tower has paired windows and concrete fins.",
       "references": [
         {
           "source": "north-colleges",
           "viewpoint": "Brown Commons entrance from the court",
           "use": "Light colonnade and blue glazed brick accents"
+        },
+        {
+          "source": "brown-register",
+          "viewpoint": "Tower, Commons and later residential wings",
+          "use": "Story count, window rhythm, recessed ground level and glazed brick"
         }
       ]
     },
@@ -450,7 +670,7 @@
         371,
         352
       ],
-      "note": "Chao’s tower rises beside the shared South Main Servery. Brick relief and groups of punched windows define the new façade.",
+      "note": "Recessed entries sit below Chao’s brick residence and terrace. The shared servery links Chao and Lovett.",
       "references": [
         {
           "source": "chao",
@@ -461,6 +681,11 @@
           "source": "south-colleges",
           "viewpoint": "Campus and courtyard elevations",
           "use": "Brick relief and punched window patterns"
+        },
+        {
+          "source": "chao-terrace",
+          "viewpoint": "Shared servery and roof terrace",
+          "use": "Outdoor terrace and relationship of the residential wings"
         }
       ]
     },
@@ -475,12 +700,17 @@
         -88,
         -270
       ],
-      "note": "Look across the court for the rectangular glass commons and its narrow reflecting pool.",
+      "note": "The glass dining hall and its timber frame face the reflecting pool. Above the residence courtyard, the fifth floor steps back from the brick walls.",
       "references": [
         {
           "source": "hopkins",
           "viewpoint": "Rectangular dining pavilion from its courtyard",
           "use": "Glass and timber bays beside a narrow pool"
+        },
+        {
+          "source": "hopkins",
+          "viewpoint": "Dining hall and residence courtyard",
+          "use": "Timber structure and stepped upper floor"
         }
       ]
     },
@@ -495,12 +725,17 @@
         391,
         225
       ],
-      "note": "The new L-shaped wing rises at its elbow. The taller corner helps distinguish it from the original wing across the Quad.",
+      "note": "The New Wing steps up at its corner. Look for the timber-lined terraces and colored tile around the arch. The Old Wing has its own tiled roof and tower.",
       "references": [
         {
           "source": "hanszen",
           "viewpoint": "Modeled viewpoint in Hanszen Quadrangle, facing the new wing",
           "use": "Lower wings, five-story knuckle and mass-timber project"
+        },
+        {
+          "source": "hanszen-architect",
+          "viewpoint": "New Wing and courtyard elevations",
+          "use": "Terraces, timber soffits, tile and windows"
         }
       ]
     },
@@ -515,12 +750,17 @@
         -204.8,
         -241.7
       ],
-      "note": "A vertical stair tower marks the connection between the older Jones wings and their commons.",
+      "note": "The North and South residence halls frame the court. Jones Central joins them on the east with a curved, glazed stair bay.",
       "references": [
         {
           "source": "north-colleges",
           "viewpoint": "Central addition viewed from the Jones courtyard",
           "use": "Stair-tower emphasis and a connected commons"
+        },
+        {
+          "source": "jones-archives",
+          "viewpoint": "Jones North, South, and Central",
+          "use": "Four-level addition and courtyard configuration"
         }
       ]
     },
@@ -535,7 +775,7 @@
         300,
         332
       ],
-      "note": "This is Lovett’s 2026 home, the Brick. Look for the tall masonry façade beside the low shared servery.",
+      "note": "The Brick is Lovett’s 2026 home. Look for the recessed entrance, deep punched windows, and the timber canopy above the glazed commons.",
       "references": [
         {
           "source": "lovett-college",
@@ -546,6 +786,11 @@
           "source": "south-colleges",
           "viewpoint": "Lovett elevation facing the campus",
           "use": "Recessed openings beside the shared servery"
+        },
+        {
+          "source": "lovett-college",
+          "viewpoint": "Front of new Lovett from the student path",
+          "use": "As-built brick entrance, window rhythm and recessed porch"
         }
       ]
     },
@@ -560,7 +805,7 @@
         -208,
         -287
       ],
-      "note": "Rounded brick forms and layered bands mark the edge of Martel’s courtyard.",
+      "note": "Look for the rounded stair tower, pale portal, and cast-concrete colonnade around the courtyard.",
       "references": [
         {
           "source": "martel",
@@ -571,6 +816,11 @@
           "source": "north-colleges",
           "viewpoint": "Martel courtyard approach",
           "use": "Connections between buildings and open space"
+        },
+        {
+          "source": "martel-court",
+          "viewpoint": "Residence and courtyard approach",
+          "use": "Rose brick, window sets, columns and rounded connector"
         }
       ]
     },
@@ -585,7 +835,7 @@
         -84,
         -195
       ],
-      "note": "The round, window-lined commons is known as the Yurt. Look for the raised roof lantern above the glass.",
+      "note": "The circular, glazed commons is known as the Yurt. Look for the raised roof lantern and the timber rafters beneath it.",
       "references": [
         {
           "source": "mcmurtry",
@@ -596,6 +846,11 @@
           "source": "hopkins",
           "viewpoint": "McMurtry Commons across the lawn",
           "use": "Low round roof, glass perimeter and roof lantern"
+        },
+        {
+          "source": "mcmurtry-commons-view",
+          "viewpoint": "Court and dining pavilion",
+          "use": "Curve of the metal roof and transparent enclosure"
         }
       ]
     },
@@ -610,12 +865,17 @@
         244,
         316
       ],
-      "note": "Look for the taller residential block and the fins along the lower glazed commons.",
+      "note": "Three connected volumes step up from the courtyard. Ceramic fins shade the lower commons, and a fan-shaped pergola covers the raised terrace.",
       "references": [
         {
           "source": "sid",
           "viewpoint": "Lower commons and tower from the college approach",
           "use": "Stepped massing and repeated shading fins"
+        },
+        {
+          "source": "lidar-b24",
+          "viewpoint": "Terrace, pergola and roofs",
+          "use": "Estimated roof and terrace heights from point elevations"
         }
       ]
     },
@@ -630,12 +890,17 @@
         460,
         302
       ],
-      "note": "The residence wraps an open courtyard. The long, shaded edge makes the court easy to recognize.",
+      "note": "Screened galleries wrap the Acabowl. The dining hall has tall glazing and a lower roof.",
       "references": [
         {
           "source": "wiess",
           "viewpoint": "Residence and dining hall from the courtyard",
           "use": "Court-facing glazing and shaded edges"
+        },
+        {
+          "source": "lidar-b24",
+          "viewpoint": "Residence and dining hall",
+          "use": "Estimated roof heights from point elevations"
         }
       ]
     },
@@ -650,17 +915,27 @@
         249,
         183
       ],
-      "note": "The former South Hall uses brick-and-stone piers and colored tile details. Look for the patterned cornice above the windows.",
+      "note": "South Hall has arched entrances, brick-and-stone piers and colored tile near the roof. Fourth-floor balconies distinguish the New Dorm.",
       "references": [
         {
           "source": "facilities-history",
           "viewpoint": "Old Dorm, formerly South Hall",
           "use": "Layered brick-and-stone columns and tile frieze"
+        },
+        {
+          "source": "will-rice-archives",
+          "viewpoint": "Historic South Hall approach",
+          "use": "Tower, opening layout and brick-and-stone piers"
+        },
+        {
+          "source": "will-rice-facilities",
+          "viewpoint": "New Dorm and Commons",
+          "use": "Balconies and exterior massing"
         }
       ]
     }
   ],
-  "sourceReviewDate": "2026-12-02",
+  "sourceReviewDate": "2026-12-03",
   "landmarks": [
     {
       "name": "Rice Stadium",
@@ -689,6 +964,146 @@
           "source": "stadium-gateway",
           "viewpoint": "Published renovation plans",
           "use": "Distinguish the modeled pre-Gateway stadium from announced upgrades"
+        }
+      ]
+    },
+    {
+      "name": "Duncan Hall",
+      "position": [
+        -14.51,
+        -201.25
+      ],
+      "note": "The south courtyard frames the three-arch entrance and patterned columns. Roof pitches and ornament are estimated.",
+      "references": [
+        {
+          "source": "duncan-exterior",
+          "viewpoint": "South courtyard",
+          "use": "Column colors, window surrounds and balcony"
+        },
+        {
+          "source": "duncan-elevation",
+          "viewpoint": "South elevation and roof bays",
+          "use": "Massing, pitched tile roofs and three portico arches"
+        }
+      ]
+    },
+    {
+      "name": "M.D. Anderson Hall",
+      "position": [
+        115,
+        -63
+      ],
+      "note": "The west entrance has a recessed arch and an offset round window. Opening dimensions and secondary window rows are estimated.",
+      "references": [
+        {
+          "source": "anderson-renovation",
+          "viewpoint": "Architecture school courtyard",
+          "use": "Relationship between the original hall, addition and Cannady Hall"
+        },
+        {
+          "source": "anderson-west",
+          "viewpoint": "Stirling and Wilford addition",
+          "use": "Arched entrance, round window and conical skylights"
+        }
+      ]
+    },
+    {
+      "name": "Herring Hall",
+      "position": [
+        379,
+        24
+      ],
+      "note": "The north courtyard has a columned loggia. The brick patterns and roof forms are modeled from photographs and descriptions, with estimated dimensions.",
+      "references": [
+        {
+          "source": "herring-exterior",
+          "viewpoint": "North court and narrow ends",
+          "use": "Loggia, recessed glazing and diagonal brickwork"
+        },
+        {
+          "source": "herring-roofs",
+          "viewpoint": "North terrace and south street frontage",
+          "use": "Offset roof profiles and horizontal brick courses"
+        }
+      ]
+    },
+    {
+      "name": "Humanities Building",
+      "position": [
+        223,
+        31
+      ],
+      "note": "The Pitman Tower and courtyard arcade are modeled from architecture references. Tower placement, ornament and opening dimensions are approximate.",
+      "references": [
+        {
+          "source": "humanities-project",
+          "viewpoint": "Courtyard and tower",
+          "use": "Arcade, contrasting masonry courses and tile roofs"
+        },
+        {
+          "source": "humanities-tower",
+          "viewpoint": "Pitman Tower",
+          "use": "Arched entry, tower proportions and metal crown"
+        }
+      ]
+    },
+    {
+      "name": "Rayzor Hall",
+      "position": [
+        156,
+        25
+      ],
+      "note": "Pale window bays face the Academic Quad beneath a hipped tile roof. Rear openings and trim dimensions are estimated.",
+      "references": [
+        {
+          "source": "quad",
+          "viewpoint": "South side of the Academic Quad",
+          "use": "Pale stone bays, window proportions and roof finish"
+        }
+      ]
+    },
+    {
+      "name": "Sewall Hall",
+      "position": [
+        9,
+        51
+      ],
+      "note": "Arched openings and the stone balcony mark the Welcome Center approach. The model retains the mapped roof and estimates façade details.",
+      "references": [
+        {
+          "source": "sewall-welcome",
+          "viewpoint": "Welcome Center entrance",
+          "use": "Entrance approach and doorway orientation"
+        },
+        {
+          "source": "sewall-facade",
+          "viewpoint": "Exterior walls and courtyard",
+          "use": "Masonry details, windows, balcony and arcade"
+        }
+      ]
+    },
+    {
+      "name": "Brochstein Pavilion",
+      "position": [
+        292,
+        -18
+      ],
+      "note": "The glass café sits inside a larger steel trellis. Roof shade spacing and furniture are approximate.",
+      "references": [
+        {
+          "source": "brochstein-project",
+          "viewpoint": "Pavilion and terrace",
+          "use": "White steel trellis and glass enclosure"
+        },
+        {
+          "source": "brochstein-plan",
+          "viewpoint": "Floor plan",
+          "use": "75-foot-square enclosure"
+        },
+        {
+          "source": "brochstein-remodel",
+          "viewpoint": "Café interior visible through the glass",
+          "use": "Counter massing"
         }
       ]
     }

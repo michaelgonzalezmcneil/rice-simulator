@@ -44,7 +44,7 @@ export async function loadReleasedQuad(paving) {
   return quad;
 }
 
-export async function loadReleasedCampus(paving) {
+export async function loadReleasedCampus(paving, detailedBuildingNames) {
   const response = await fetch(`./campus-models.glbpack.gz?v=${encodeURIComponent(campus.archiveHash)}`, {
     integrity: `sha256-${campus.archiveHash}`
   });
@@ -58,8 +58,8 @@ export async function loadReleasedCampus(paving) {
     const length = view.getUint32(offset, true);
     offset += 4;
     if (length < 12 || offset + length > bytes.byteLength) throw new Error('Invalid campus model length');
-    // The game renders Lovett Hall from source in both map modes.
-    if (index !== campus.lovettIndex) {
+    // The game keeps authored buildings in both map modes.
+    if (index !== campus.lovettIndex && !detailedBuildingNames.has(campus.modelNames[index])) {
       const { scene } = await loader.parseAsync(bytes.slice(offset, offset + length), '');
       addLayer(group, scene);
       // The second model is the ground bundle, including the Quad paths.

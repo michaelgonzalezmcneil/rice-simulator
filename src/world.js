@@ -2,6 +2,16 @@ import { isRouteOak } from './route-oaks.mjs';
 import { treeTileKey } from './tree-tile-grid.mjs';
 import { liveOakPrototype } from './live-oak.js';
 import * as T from 'three';
+import { addMasonry } from './masonry.js';
+import { addAndersonHall } from './anderson-hall.js';
+import { addDuncanHall } from './duncan-hall.js';
+import { addHerringHall } from './herring-hall.js';
+import { addEastQuadBuilding } from './east-quad-buildings.js';
+import { addSouthQuadBuilding } from './south-quad-buildings.js';
+import { addResidentialCollege } from './residential-colleges.js';
+import { addJonesCentralSouth, splitJonesServery } from './jones-college.js';
+import { addMartelStairTower } from './martel-college.js';
+import { addWiessDiningHall, splitWiessServery } from './wiess-college.js';
 import campus from './campus.json';
 import { inside, blocked, polygonIndex } from './geography.js';
 import { Grid } from './vendor/campus-toolkit/grid.js';
@@ -37,41 +47,6 @@ const blue = material(0x046bff);
 const cube = new T.BoxGeometry(1, 1, 1);
 const foliage = new T.IcosahedronGeometry(1, 1);
 const leaf = [0x628b42, 0x446939, 0x7c9d4b, 0x9ca956].map(material);
-// World-space masonry keeps the pattern the same size on the arch and wings.
-function addMasonry(material, fine = false) {
-  material.customProgramCacheKey = () => fine ? 'fine-masonry' : 'masonry';
-  material.onBeforeCompile = shader => {
-    shader.vertexShader = 'varying vec3 masonryPoint; varying vec3 masonryNormal;\n' + shader.vertexShader;
-    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `
-      vec4 masonryPosition=vec4(transformed,1.);
-      vec3 masonryDirection=normal;
-      #ifdef USE_INSTANCING
-        masonryPosition=instanceMatrix*masonryPosition;
-        masonryDirection=mat3(instanceMatrix)*masonryDirection;
-      #endif
-      masonryPoint=(modelMatrix*masonryPosition).xyz;
-      masonryNormal=normalize(mat3(modelMatrix)*masonryDirection);
-      #include <project_vertex>
-    `);
-    shader.fragmentShader = 'varying vec3 masonryPoint; varying vec3 masonryNormal;\n' + shader.fragmentShader;
-    shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
-      #include <color_fragment>
-      vec2 wall=vec2(abs(masonryNormal.x)>abs(masonryNormal.z)?masonryPoint.z:masonryPoint.x,masonryPoint.y);
-      vec2 grid=wall/vec2(${fine ? ".24,.079" : ".43,.17"});
-      grid.x+=mod(floor(grid.y),2.)*.5;
-      vec2 cell=fract(grid);
-      float variation=fract(sin(dot(floor(grid),vec2(12.9898,78.233)))*43758.5453);
-      vec2 edge=min(cell,1.-cell);
-      vec2 width=max(fwidth(grid),vec2(.001));
-      float joint=(1.-smoothstep(.032-width.y,.032+width.y,edge.y))+
-                  (1.-smoothstep(.014-width.x,.014+width.x,edge.x));
-      float visible=(1.-smoothstep(.07,${fine ? ".58" : ".28"},max(width.x,width.y)))*(1.-abs(masonryNormal.y));
-      vec3 blocks=diffuseColor.rgb*mix(.84,1.13,variation);
-      vec3 mortar = ${fine ? "vec3(.42,.36,.28)" : "vec3(.57,.45,.34)"};
-      diffuseColor.rgb=mix(diffuseColor.rgb,mix(blocks,mortar,min(joint,1.)*${fine ? ".76" : ".65"}),visible);
-    `);
-  };
-}
 [...brick,buffBrick,warmBrick].forEach(addMasonry);
 
 export function box(parent, x,y,z,w,h,d,mat) {
@@ -1030,8 +1005,9 @@ function batchWorld(group) {
   group.updateMatrixWorld(true);
   for (const mesh of group.children) {
     mesh.receiveShadow = true;
-    mesh.castShadow = (mesh.geometry.type !== 'PlaneGeometry')
-      && (mesh.position.y > .2 || mesh.geometry.type === 'ExtrudeGeometry');
+    mesh.castShadow = !mesh.material.transparent && (mesh.castShadow
+      || (mesh.geometry.type !== 'PlaneGeometry'
+        && (mesh.position.y > .2 || mesh.geometry.type === 'ExtrudeGeometry')));
     const key = [mesh.geometry.id,mesh.material.id,mesh.castShadow,Math.floor(mesh.position.x/150),Math.floor(mesh.position.z/150)].join(':');
     if (!batches.has(key)) batches.set(key,[]);
     batches.get(key).push(mesh);
@@ -1157,6 +1133,18 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
   const fallbackPaving = new T.Group();
   const fallbackBuildings = new T.Group();
   parent.add(fallbackPaving, fallbackBuildings);
+  const detailedBuildings = new T.Group();
+  detailedBuildings.name = "Detailed campus buildings";
+  const detailedBuildingNames = new Set();
+  if (releasedQuad) parent.add(detailedBuildings);
+  function keepDetailedBuilding(name, first) {
+    const meshes = scene.children.slice(first);
+    capture?.("buildings", name, meshes);
+    if (releasedQuad) {
+      detailedBuildingNames.add(name);
+      detailedBuildings.add(...meshes);
+    }
+  }
   const pathTiles=new Map(),pathSurfaces=[];
   const pavement = {asphalt:material(0x60626a), concrete:material(0xcac5b8),
     paving_stones:material(0xb2856c), wood:material(0x9c846a), gravel:material(0xb7ab91),
@@ -1216,7 +1204,16 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
   const villageWalls = [material(0xd0b092), material(0xcdc1a8), material(0xb48c79)];
   const villageAwnings = [material(0x446052), material(0x46576a), material(0x795953)];
   const roofByBuilding=new Map(campus.roofs.map(([id,points,indices])=>[id,{points,indices}]));
-  for(const [index,[name,height,p,holes,district]] of campus.buildings.entries()) {
+  const detailedHalls = new Map([
+    ['Herring Hall', addHerringHall],
+    ['Duncan Hall', addDuncanHall],
+    ['M.D. Anderson Hall', addAndersonHall]
+  ]);
+  for(const [index,[name,height,mappedOutline,holes,district]] of campus.buildings.entries()) {
+    const jonesServery = splitJonesServery(name, mappedOutline);
+    const wiessServery = splitWiessServery(name, mappedOutline);
+    const p = jonesServery?.remainder ?? wiessServery?.remainder ?? mappedOutline;
+    const serverySeam = jonesServery ? p.length - 1 : wiessServery?.seam;
     if(name==='Lovett Hall' || (releasedQuad && name==='Fondren Library')) continue;
     const first=scene.children.length;
     if (stadiumBowlFootprint(name,p)) {
@@ -1226,13 +1223,28 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
     }
     const isLibrary=name==='Fondren Library';
     const h=isLibrary?landmarks.libraryBase:height;
-    if (isMcMurtryCommons(name,p)) {
+    const center = mappedOutline.reduce(([x,z],[a,b])=>
+      [x+a/mappedOutline.length,z+b/mappedOutline.length],[0,0]);
+    const roof = roofByBuilding.get(index);
+    const mcmurtryCommons = isMcMurtryCommons(name, p);
+    const duncanCommons = name === 'Duncan College'
+      && Math.max(...p.map(q => q[0])) - Math.min(...p.map(q => q[0])) < 35;
+    const modelName = mcmurtryCommons ? 'McMurtry Commons' : duncanCommons ? 'Duncan Commons' : name;
+    const hall = detailedHalls.get(name);
+    if (hall) hall(scene, p, h, box, surface, brick[2]);
+    if (hall || addResidentialCollege(scene, modelName, p, h, box, surface, roof, holes)
+      || addEastQuadBuilding(scene, name, p, h, box, surface, roof)
+      || addSouthQuadBuilding(scene, name, p, h, box, surface, roof)) {
+      liftSince(scene, first, elevation(...center));
+      keepDetailedBuilding(modelName, first);
+      continue;
+    }
+    if (mcmurtryCommons) {
       addMcMurtryCommons(scene,p,box);
       capture?.("buildings", "McMurtry Commons", scene.children.slice(first));
       continue;
     }
-    const center=p.reduce(([x,z],[a,b])=>[x+a/p.length,z+b/p.length],[0,0]);
-    if (name==='Duncan College' && Math.max(...p.map(q=>q[0]))-Math.min(...p.map(q=>q[0]))<35) {
+    if (duncanCommons) {
       addDuncanCommons(scene,p,surface,box);
       liftSince(scene,first,elevation(...center));
       capture?.("buildings", "Duncan Commons", scene.children.slice(first));
@@ -1243,9 +1255,10 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
     const village = district === 'village';
     const storefrontFinish = Math.abs(Math.floor(center[0] + center[1])) % villageWalls.length;
     const wall = village?villageWalls[storefrontFinish]:modern?buffBrick:dorm?warmBrick:brick[2];
+    if (jonesServery) addJonesCentralSouth(scene, jonesServery, box, surface);
+    if (wiessServery) addWiessDiningHall(scene, wiessServery, box, surface);
     surface(scene,p,isLibrary?libraryBrick:wall,h+3,-3,holes);
     surface(scene,p,trim,.32,h,holes);
-    const roof=roofByBuilding.get(index);
     if(roof){
       const geometry=new T.BufferGeometry();
       geometry.setAttribute('position',new T.Float32BufferAttribute(roof.points.flat(),3));
@@ -1316,6 +1329,7 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
     if(!isLibrary) {
       const facadeGlass = dorm ? residentialGlass : glass;
       for(const ring of [p,...holes])for(let i=0;i<ring.length;i++){
+        if (ring === p && i === serverySeam) continue;
         const [a,b]=ring[i],[c,d]=ring[(i+1)%ring.length];
         const length=Math.hypot(c-a,d-b), bays=Math.floor(length/(dorm?4.1:5.8));
         const angle=-Math.atan2(d-b,c-a);
@@ -1337,12 +1351,15 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
       }
     }
     addCollegeArchitecture(scene,name,p,h,box);
+    if (jonesServery) addMartelStairTower(scene, name, mappedOutline, h, box);
     liftSince(scene,first,elevation(...center));
-    capture?.("buildings", name, scene.children.slice(first));
+    if (jonesServery || wiessServery) keepDetailedBuilding(name, first);
+    else capture?.("buildings", name, scene.children.slice(first));
   }
   if (releasedQuad) {
     fallbackBuildings.add(...scene.children.slice(buildingStart));
     batchWorld(fallbackBuildings);
+    batchWorld(detailedBuildings);
   }
   // Lovett Hall belongs to the persistent scene, so the full-map swap cannot remove it.
   const lovettStart = scene.children.length;
@@ -1509,7 +1526,7 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
   batchWorld(scene);
   const topPath=polygonIndex(pathSurfaces.sort((a,b)=>b[2]-a[2]));
   const groundHeight=(x,z)=>elevation(x,z)+(topPath(x,z)?.[2]??0);
-  return {updateLamps,groundHeight,fallbackTrees, fallbackLayers: [terrain, fallbackPaving, fallbackBuildings]};
+  return {updateLamps,groundHeight,fallbackTrees,detailedBuildingNames, fallbackLayers: [terrain, fallbackPaving, fallbackBuildings]};
 }
 export function scooter() {
   const vehicle=new T.Group();

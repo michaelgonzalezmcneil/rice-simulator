@@ -40,6 +40,7 @@ export async function packPlayableCampus(readRelease, buildings) {
   if (!placements.length) throw new Error('The map release has no tree placements');
   return {
     modelCount: geometry.length,
+    modelNames: geometry.map(({ name }) => name ?? null),
     lovettIndex,
     archiveHash: createHash('sha256').update(archive).digest('base64'),
     crowns: placements.map(({ crown }) => crown.map(value => Number(value.toFixed(3)))),
