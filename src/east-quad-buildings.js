@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { addMasonry } from './masonry.js';
+import { elevation } from './terrain.js';
 
 const finish = (color, roughness = .85) => new T.MeshStandardMaterial({ color, roughness });
 const sewallBrick = finish(0xb78570);
@@ -250,10 +251,17 @@ function sewallRoof(scene, shell, surface, top, roof) {
   scene.add(mesh);
 }
 
+export function sewallEntranceGrade(shell) {
+  const entrance = faceFrame(shell[2], shell[3]);
+  return elevation(...entrance.point(entrance.length * .54, 1.8));
+}
+
 function addSewall(scene, shell, height, box, surface, roof) {
   // The footprint and roof are the mapped campus models. Opening dimensions
   // are estimates from the Welcome Center, Rice Gallery and quad photos.
-  surface(scene, shell, jointStone, .99, -.54);
+  const grade = sewallEntranceGrade(shell);
+  const footing = Math.min(-.54, ...shell.map(point => elevation(...point) - grade - .35));
+  surface(scene, shell, jointStone, .45 - footing, footing);
   sewallRoof(scene, shell, surface, height, roof);
   for (const [i, a] of shell.entries()) {
     sewallFacade(scene, box, a, shell[(i + 1) % shell.length], i, height);
