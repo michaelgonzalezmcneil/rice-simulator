@@ -419,9 +419,9 @@ function run(quad, paving) {
     return screen==='play' && !chat.open && !document.querySelector('dialog[open]') &&
       mapToggle.getAttribute('aria-expanded')==='false' && $('controls').hidden;
   }
-  function orbit(dx,dz,scale) {
-    yaw-=dx*scale;
-    pitch=T.MathUtils.clamp(pitch+dz*scale*.5,.06,.95);
+  function orbit(dx,dy,scale) {
+    yaw+=dx*scale;
+    pitch=T.MathUtils.clamp(pitch+dy*scale*.5,.06,.95);
   }
   canvas.addEventListener('pointerdown',event=>{
     if(!canLook()||event.button!==0||dragStart)return;
@@ -435,7 +435,7 @@ function run(quad, paving) {
       return;
     }
     if(dragStart?.id===event.pointerId){
-      orbit(point.x-dragStart.x,point.y-dragStart.y,.008);
+      orbit(dragStart.x-point.x,point.y-dragStart.y,.008);
       dragStart=point;
       return;
     }
