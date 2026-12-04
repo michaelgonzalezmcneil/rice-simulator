@@ -125,7 +125,7 @@ function run(quad, paving) {
   const keys=new Set(), touchKeys=new Map(), pos=new T.Vector2(...spawn);
   const atlas = campusAtlas(route);
   const paintCompass = campusCompass($('compass'),$('compass-north'),atlas);
-  const paintMap=campusMap($('map'),atlas,college=>{
+  const paintMap=campusMap($('map'),campusAtlas(route, true),college=>{
     if (college.visited) $('map-college-info').textContent = `${college.name} · Stamped`;
     else setWaypoint(college);
   });
