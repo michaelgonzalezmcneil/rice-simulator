@@ -116,6 +116,14 @@ function towerEntry(scene, box, frame) {
   member(scene, box, frame, start, end, .03, .19, .04, -depth, concrete);
   member(scene, box, frame, start, end, 3.97, podium, 0, -depth, reclaimed);
   glazedBay(scene, box, frame, start, end, .20, 3.95, depth - .055, 1.42);
+  const doorCenter = (start + end) / 2;
+  for (const side of [-1, 1]) {
+    const u = doorCenter + side * .17;
+    member(scene, box, frame, u - .023, u + .023, .97, 1.29, -depth + .20, -depth + .10, darkMetal);
+  }
+  for (let y = .56; y < .76; y += .09) {
+    member(scene, box, frame, start + .34, end - .34, y, y + .024, -depth + .13, -depth + .082, charcoal);
+  }
   entranceLetters(scene, box, frame, .73, 'LOVETT', 1.69);
   entranceLetters(scene, box, frame, .73, 'COLLEGE', 1.46);
 

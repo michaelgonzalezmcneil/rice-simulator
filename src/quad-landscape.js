@@ -148,6 +148,16 @@ export function addQuadLandscape(parent, box) {
 
 export function addDuncanPool(parent, box) {
   const x = -88, z = -276.35, y = elevation(x,z);
-  box(parent,x,y+.14,z,24,.3,2.35,stone).rotation.y=.039;
-  box(parent,x,y+.30,z,23.45,.06,1.83,water).rotation.y=.039;
+  const angle = .039;
+  const basin = (u, v, height, width, depth, thickness, finish) => {
+    const dx = u * Math.cos(angle) + v * Math.sin(angle);
+    const dz = -u * Math.sin(angle) + v * Math.cos(angle);
+    box(parent, x + dx, y + height, z + dz, width, thickness, depth, finish).rotation.y = angle;
+  };
+  basin(0, 0, .09, 24, 2.35, .25, stone);
+  basin(0, 0, .227, 23.45, 1.83, .025, water);
+  for (const side of [-1, 1]) {
+    basin(0, side * 1.043, .265, 24, .26, .16, limestonePaving);
+    basin(side * 11.863, 0, .265, .275, 1.83, .16, limestonePaving);
+  }
 }

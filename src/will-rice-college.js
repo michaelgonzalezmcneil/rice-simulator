@@ -95,6 +95,7 @@ function finishOpening(group, box, side, opening, options = {}) {
     band.absarc(0, 0, r, 0, Math.PI, false);
     band.closePath();
     profile(group, side, u, archBottom, -.05, band, .18, trim);
+    member(group, box, side, u, head + .075, .094, Math.min(.20, width * .18), .23, .17, shadowStone);
   } else {
     member(group, box, side, u, y, -inset, width, height, .07, glass);
     member(group, box, side, u, head + .095, .04, width + .23, .19, .21, trim);
@@ -256,8 +257,13 @@ function addNewDorm(group, box, surface, shell, roof, holes) {
         const { u, bottom, width } = opening;
         member(group, box, side, u, bottom - .02, .37, width + .22, .18, .82, stone);
         member(group, box, side, u, bottom + .91, .74, width + .10, .069, .084, bronze);
-        for (const dx of [-1, -.52, 0, .52, 1]) {
-          member(group, box, side, u + dx, bottom + .46, .74, .041, .90, .046, bronze);
+        for (let picket = -5; picket <= 5; picket++) {
+          const dx = picket * width / 11;
+          member(group, box, side, u + dx, bottom + .46, .74, .036, .90, .046, bronze);
+        }
+        for (const end of [-1, 1]) {
+          member(group, box, side, u + end * width / 2, bottom + .91, .41, .069, .069, .68, bronze);
+          member(group, box, side, u + end * width / 2, bottom + .46, .74, .065, .90, .065, bronze);
         }
       }
     }

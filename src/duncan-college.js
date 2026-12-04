@@ -252,6 +252,10 @@ function addCommons(group, shell, box, surface, roof) {
   for (const u of [5.9, 14.5, 23.2]) {
     for (const v of [-4.8, -depth + 4.8]) diningLeaf(group, box, north, u, v);
     member(group, box, north, u, 4.16, -depth / 2, .26, .32, depth - 1.2, timber);
+    for (let joint = 1; joint < 7; joint++) {
+      const v = -.6 - joint * (depth - 1.2) / 7;
+      member(group, box, north, u, 4.02, v, 4.7, .085, .11, timberEnd);
+    }
   }
   for (let i = 0; i < 10; i++) {
     const u = 3.4 + i % 5 * 5.5;

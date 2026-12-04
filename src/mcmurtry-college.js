@@ -1,9 +1,11 @@
 import * as T from 'three';
+import { addMasonry } from './masonry.js';
 
 const finish = (color, roughness = .84, options = {}) =>
   new T.MeshStandardMaterial({ color, roughness, ...options });
 const brick = finish(0xad7860);
 const deepBrick = finish(0x93634f);
+for (const material of [brick, deepBrick]) addMasonry(material, true);
 const concrete = finish(0xb9aea0);
 const lightConcrete = finish(0xcdc4b7);
 const cypress = finish(0xb78c64);
@@ -308,6 +310,8 @@ function commons(scene, shell, box, surface) {
     box(scene, lx, 6.59, lz, .095, .82, .095, darkCypress);
     beam(scene, box, point(wallRadius - .10, theta, 4.36), point(lantern, theta, 5.93),
       .17, .20, cypress);
+    beam(scene, box, point(radius + .23, theta, roofBase + .021),
+      point(lantern + .23, theta, roofBase + rise + .021), .045, .048, roofSeams);
     if (i % 4 === 1) {
       const [px,, pz] = point(wallRadius - 2.1, theta, 0);
       box(scene, px, 2.33, pz, .24, 4.35, .24, cypress);

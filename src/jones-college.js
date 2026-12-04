@@ -9,7 +9,10 @@ const deepBrick = finish(0x8f5545);
 const brickTrim = finish(0xc08f74);
 const stone = finish(0xd8c6ab);
 const paleStone = finish(0xdfd2b6);
-const tint = finish(0x4b676d, .38);
+const glazing = [0x4b676d, 0x526d71, 0x415c64].map(color => finish(color, .38));
+const stairGlass = new T.MeshStandardMaterial({
+  color: 0x759396, roughness: .27, transparent: true, opacity: .37, depthWrite: false,
+});
 const bronze = finish(0x514f45, .6);
 const roof = finish(0xbab5a6);
 const panel = finish(0x304554, .46);
@@ -41,11 +44,11 @@ function member(group, box, f, start, end, bottom, top, out, depth, material) {
   box(group, x, (top + bottom) / 2, z, end - start, top - bottom, depth, material).rotation.y = f.yaw;
 }
 
-function window(group, box, f, start, end, bottom, top, inset, paired = true) {
+function window(group, box, f, start, end, bottom, top, inset, finish) {
   const mid = (start + end) / 2;
   member(group, box, f, start, end, bottom, top, -inset, .065, bronze);
-  member(group, box, f, start + .075, end - .075, bottom + .075, top - .075, -inset + .044, .03, tint);
-  if (paired) member(group, box, f, mid - .039, mid + .039, bottom, top, -inset + .075, .045, bronze);
+  member(group, box, f, start + .075, end - .075, bottom + .075, top - .075, -inset + .044, .03, finish);
+  member(group, box, f, mid - .039, mid + .039, bottom, top, -inset + .075, .045, bronze);
   const upper = top - (top - bottom) * .27;
   member(group, box, f, start, end, upper - .024, upper + .024, -inset + .071, .035, bronze);
 }
@@ -66,7 +69,7 @@ function facade(group, box, f, top, brick, floors, { solid = false, wide = false
         const mid = (bay + .5) * step;
         const start = mid - windowWidth / 2, end = mid + windowWidth / 2;
         wall(previous, start, sill, lintel);
-        window(group, box, f, start, end, sill, lintel, .225);
+        window(group, box, f, start, end, sill, lintel, .225, glazing[(bay + level * 2) % glazing.length]);
         member(group, box, f, start - .08, end + .08, sill - .055, sill + .015, -.03, .29, stone);
         previous = end;
       }
@@ -144,7 +147,13 @@ function stairTower(group, box, f, top) {
   const length = f.length;
   member(group, box, f, 0, length, 0, .63, -.12, .31, deepBrick);
   for (const [low, high] of [[.63, 3.43], [3.68, 6.74], [6.99, 10.05], [10.30, 13.27]]) {
-    window(group, box, f, 0, length, low, high, .16, false);
+    member(group, box, f, 0, length, low + .034, high - .035, -.116, .038, stairGlass);
+    member(group, box, f, 0, .044, low, high, -.08, .096, bronze);
+    member(group, box, f, 0, length, low, low + .067, -.08, .085, bronze);
+    member(group, box, f, 0, length, low + .10, low + .22, -.72, 1.2, stone);
+    member(group, box, f, 0, length, low + 1.06, low + 1.12, -.35, .057, bronze);
+    member(group, box, f, length / 2 - .022, length / 2 + .022,
+      low + .20, low + 1.09, -.35, .055, bronze);
     member(group, box, f, 0, length, high, high + .24, -.09, .31, stone);
   }
   member(group, box, f, 0, length, 13.51, top, -.12, .34, deepBrick);

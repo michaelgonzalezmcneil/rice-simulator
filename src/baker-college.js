@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { addMasonry } from './masonry.js';
 
 const finish = (color, roughness = .9) => new T.MeshStandardMaterial({ color, roughness });
 const plaster = finish(0xd8cdb6);
@@ -13,6 +14,7 @@ const slate = finish(0x536766);
 const roofDeck = finish(0x8a8680);
 const bronze = finish(0x514233);
 const glass = finish(0x385256, .38);
+for (const material of [brick, darkBrick, roseBrick, blendBrick]) addMasonry(material, true);
 
 function facadeFrame(ring, index) {
   const area = ring.reduce((sum, [x, z], i) => {
@@ -147,6 +149,10 @@ function oriel(scene, box, surface, frame, x) {
   }
   for (const side of [-1, 1]) {
     trimBox(scene, box, frame, x + side * .76, 4.48, .28, .2, .34, .58, darkBrick);
+    const bevel = facadeFrame(shape, side < 0 ? 0 : 2);
+    trimBox(scene, box, bevel, bevel.length / 2, 6.28, .018, .56, 2.09, .076, bronze);
+    trimBox(scene, box, bevel, bevel.length / 2, 6.31, .063, .42, 1.91, .045, glass);
+    trimBox(scene, box, bevel, bevel.length / 2, 6.83, .091, .48, .055, .028, cream);
   }
 }
 

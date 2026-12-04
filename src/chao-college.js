@@ -91,6 +91,13 @@ function facade(group, box, edge, bottom, top, openings, material, thickness) {
       const transom = head - arch;
       member(group, box, edge, left, right, transom - .025, transom + .025,
         -thickness + .065, .078, frameMetal);
+      if (sill < .4) {
+        for (const side of [-1, 1]) {
+          const handle = u + side * .18;
+          member(group, box, edge, handle - .02, handle + .02, 1.02, 1.35,
+            -thickness + .114, .071, screenMetal);
+        }
+      }
     }
   }
   const wall = new T.ExtrudeGeometry(shell, { depth: thickness, bevelEnabled: false, curveSegments: 6 });
@@ -183,7 +190,14 @@ function terrace(group, box, edge, y) {
     const u = length * fraction;
     member(group, box, edge, u - 1.68, u + 1.68, y, y + .48, -1.24, 1.10, concrete);
     member(group, box, edge, u - 1.56, u + 1.56, y + .44, y + .67, -1.24, .92, foliage);
-    member(group, box, edge, u - 1.54, u + 1.54, y + .39, y + .48, -1.92, .40, timber);
+    for (const slat of [-.14, 0, .14]) {
+      member(group, box, edge, u - 1.54, u + 1.54, y + .39, y + .48, -1.92 + slat, .112, timber);
+    }
+    for (let block = -2; block <= 2; block++) {
+      const start = u + block * .58 - .23;
+      const crown = y + (block % 2 === 0 ? .87 : .77);
+      member(group, box, edge, start, start + .46, y + .61, crown, -1.24, .68, foliage);
+    }
   }
 }
 

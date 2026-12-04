@@ -215,6 +215,11 @@ function terrace(group, box, face, slot) {
   const inset = 1.66;
   detail(group, box, face, u, bottom + .041, -inset / 2, width, .21, inset + .28, timber);
   detail(group, box, face, u, head - .08, -inset / 2, width, .15, inset + .23, timber);
+  const panels = Math.ceil(width / .54);
+  for (let i = 1; i < panels; i++) {
+    const seam = u - width / 2 + i * width / panels;
+    detail(group, box, face, seam, head - .159, -inset / 2, .025, .04, inset + .12, bronze);
+  }
   for (const side of [-1, 1]) {
     detail(group, box, face, u + side * (width / 2 - .06), (bottom + head) / 2,
       -inset / 2, .15, head - bottom, inset, timber);

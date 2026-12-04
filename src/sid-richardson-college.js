@@ -98,6 +98,11 @@ function communeWall(group, box, f, fins, portico) {
           const blade = member(group, box, f, u + t * pitch, 2.57, .205,
             .115, 4.34, .53, ceramic);
           blade.rotation.y += .16;
+          for (const y of [1.24, 2.79, 4.38]) {
+            const joint = member(group, box, f, u + t * pitch, y, .205,
+              .118, .031, .534, darkBrick);
+            joint.rotation.y = blade.rotation.y;
+          }
         }
       }
     } else {
@@ -212,6 +217,13 @@ function addTerrace(group, box, corners) {
     const f = edge(p, q, 1);
     band(group, box, f, 0, f.length, terraceHeight, terraceHeight + .83, 0, .19, brick);
     band(group, box, f, 0, f.length, terraceHeight + .82, terraceHeight + .92, 0, .25, concrete);
+    band(group, box, f, .11, f.length - .11,
+      terraceHeight + 1.09, terraceHeight + 1.15, 0, .075, steel);
+    const posts = Math.ceil(f.length / 2.2);
+    for (let i = 0; i <= posts; i++) {
+      const u = .15 + i * (f.length - .30) / posts;
+      member(group, box, f, u, terraceHeight + 1.01, 0, .061, .27, .063, steel);
+    }
   }
 }
 

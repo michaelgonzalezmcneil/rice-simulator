@@ -34,7 +34,9 @@ function elevation(a, b) {
 
 function member(scene, box, side, u, y, out, width, height, depth, material) {
   const [x, z] = side.point(u, out);
-  box(scene, x, y, z, width, height, depth, material).rotation.y = side.angle;
+  const mesh = box(scene, x, y, z, width, height, depth, material);
+  mesh.rotation.y = side.angle;
+  return mesh;
 }
 
 function profile(scene, side, shape, material, u = 0, y = 0, out = 0, depth = .32) {
@@ -145,6 +147,13 @@ function portalTrim(scene, box, side, u, decorated) {
   if (decorated) {
     member(scene, box, side, u, spring + radius + .57, .19, 8.02, .43, .55, castStone);
     member(scene, box, side, u, spring + radius + .93, .08, 7.68, .19, .42, deepBrick);
+    for (let joint = 1; joint < 13; joint++) {
+      const angle = joint * Math.PI / 13;
+      const x = Math.cos(angle) * (radius + .24);
+      const y = Math.sin(angle) * (radius + .24) + spring;
+      const seam = member(scene, box, side, u + x, y, .173, .023, .46, .033, shadedPaving);
+      seam.rotateZ(angle - Math.PI / 2);
+    }
   }
 }
 

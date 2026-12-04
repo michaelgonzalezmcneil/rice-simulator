@@ -108,6 +108,16 @@ function addCommons(group, shell, box, surface, sign, holes) {
     panel(group, box, front, mid, 1.57, -courtDepth + .12, spacing - .47, 2.7, redFrame, glass);
     member(group, box, front, mid, .19, -courtDepth + .18, spacing - .08, .26, .23, blueBrick);
     member(group, box, front, mid, 2.33, -courtDepth + .246, spacing - .47, .055, .027, redFrame);
+    const entry = i === 4 || i === 5;
+    if (entry) {
+      member(group, box, front, mid, 1.26, -courtDepth + .26, .047, 2.11, .072, redFrame);
+      for (const side of [-1, 1]) {
+        member(group, box, front, mid + side * .18, 1.05, -courtDepth + .31, .042, .29, .065, aluminum);
+      }
+    } else {
+      member(group, box, front, mid, .67, -courtDepth + .24, spacing - .32, .053, .12, blueBrick);
+    }
+    member(group, box, front, mid, 3.36, -courtDepth / 2, .67, .084, .15, stoneTrim);
   }
   for (const y of [3.93, 8.62, 12.71]) {
     member(group, box, front, center, y, .045, length + .18, .17, .24, blueBrick);

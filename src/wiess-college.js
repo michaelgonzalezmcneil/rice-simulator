@@ -15,6 +15,8 @@ const wireMetal = finish(0x7d8280, .62);
 wireMetal.side = T.DoubleSide;
 const glass = finish(0x526566, .39);
 const shadedGlass = finish(0x373e3e, .38);
+const diningTimber = finish(0xa68259);
+const diningChair = finish(0x6d6658);
 const diningGlass = new T.MeshStandardMaterial({
   color: 0x87a4a2, roughness: .35, transparent: true, opacity: .48, depthWrite: false,
 });
@@ -160,6 +162,8 @@ function addGallery(group, box, face, edge, ivy, wires) {
       const post = (bay + .05) * gap;
       member(group, box, face, post - .10, post + .10, base, ceiling, -.17, .24, concrete);
       if (floor > 0) {
+        member(group, box, face, post - .11, post + .11,
+          railTop - .16, railTop - .09, -.074, .18, screenMetal);
         for (let spindle = 1; spindle <= 7; spindle++) {
           const rail = (bay + spindle / 8) * gap;
           screenBar(wires, face, rail - .016, rail + .016, base + .29, railTop, -.046);
@@ -243,7 +247,23 @@ export function addWiessDiningHall(scene, model, box, surface) {
   // B24 returns cluster around 24.1–25.1 m NAVD88 over the dining hall.
   surface(group, outline, roofMetal, .24, 9.76);
   for (const [index, edge] of faces(outline).entries()) {
-    curtainWall(group, box, edge, index < outline.length - 1);
+    const enclosed = index < outline.length - 1;
+    curtainWall(group, box, edge, enclosed);
+    if (enclosed && edge.length > 8) {
+      const tables = Math.floor(edge.length / 4.2);
+      for (let i = 0; i < tables; i++) {
+        const u = (i + .5) * edge.length / tables;
+        member(group, box, edge, u - .77, u + .77, .86, .94, -1.68, .80, diningTimber);
+        member(group, box, edge, u - .07, u + .07, .10, .86, -1.68, .19, darkMetal);
+        for (const side of [-1, 1]) {
+          const chair = u + side * 1.02;
+          member(group, box, edge, chair - .21, chair + .21, .54, .63, -1.68, .43, diningChair);
+          member(group, box, edge, chair + side * .20 - .032, chair + side * .20 + .032,
+            .54, 1.01, -1.68, .43, diningChair);
+          member(group, box, edge, chair - .105, chair + .105, .12, .55, -1.68, .23, darkMetal);
+        }
+      }
+    }
     member(group, box, edge, 0, edge.length, 9.80, 10.0, .005, .38, roofSeam);
   }
   mergeBuildingMeshes(group, scene);
