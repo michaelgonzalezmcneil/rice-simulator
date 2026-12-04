@@ -12,7 +12,7 @@ export const destinations = campus.destinations.map(destination => {
   const [x, z] = college.position;
   const [tx, tz] = college.target;
   return [name, kind, x, z, Math.atan2(tz - z, tx - x)];
-}).concat(stadiumViews);
+}).concat([['Sewall Hall', 'landmark', 9, 51, 0]], stadiumViews);
 
 // The OpenStreetMap extract labels both the servery and the round commons West Servery.
 export function isMcMurtryCommons(name, outline) {
