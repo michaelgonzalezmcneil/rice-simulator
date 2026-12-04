@@ -497,3 +497,5 @@ kbd{display:inline-block;border:1px solid #a4b3b6;border-radius:4px;padding:1px 
 @media (min-width:651px) {
   .title-resources div { left:100%;bottom:0; }
 }
+
+.flight-status{position:absolute;top:108px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:6px 10px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;font-size:12px;text-align:center}

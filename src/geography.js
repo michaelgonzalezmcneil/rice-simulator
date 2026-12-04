@@ -29,8 +29,12 @@ export function polygonIndex(features) {
 const obstacle=polygonIndex(campus.buildings.filter(([name,,ring])=>name!=='Lovett Hall'&&!stadiumBowlFootprint(name,ring))
   .map(([,,ring,holes])=>[ring,holes]));
 
+export function withinCampus(x,z){
+  return inside(x,z,campus.boundary);
+}
+
 export function blocked(x,z){
-  if(!inside(x,z,campus.boundary))return true;
+  if(!withinCampus(x,z))return true;
   if(x>-10.8&&x<9.3&&((z>-44.5&&z<-3.2)||(z>3.2&&z<42.5)))return true;
   return stadiumBlocked(x,z)||Boolean(obstacle(x,z));
 }

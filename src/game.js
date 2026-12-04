@@ -9,7 +9,7 @@ import { characterEditor } from './character.js';
 import { campusSky, solarElevation } from './atmosphere.js';
 import { avatar } from './avatar.js';
 import { scooter, box, createWorld, route, spawn } from './world.js';
-import { blocked, placeName } from './geography.js';
+import { blocked, placeName, withinCampus } from './geography.js';
 import { campusAtlas, campusCompass, campusMap } from './campus-map.js';
 import { elevation } from './terrain.js';
 import { loadReleasedCampus, loadReleasedQuad, releasedCrowns } from './released-quad.js';
@@ -22,6 +22,8 @@ const loading = $('loading');
 const app = document.querySelector('.app');
 const gateHalfWidth = 2.85;
 const gatePostWidth = .18;
+const roofClearance = 32;
+const takeoffHeight = 38;
 if(solarElevation(new Date())<0)loading.classList.add('after-sunset');
 function startupError(message, error) {
   if (error) console.error(error);
@@ -134,6 +136,7 @@ function run(quad, paving) {
     drawMap();
   }
   $('map-scale').onclick=()=>setMapScale(!wide);
+  let flying=false, landing=false, altitude=0, flightTarget=takeoffHeight;
   let mounted=false, yaw=0, heading=0, speed=0, pitch=.12, dragStart, gait=0, strideAmount=0;
   let checkpoint=0, race='idle', started=0, elapsed=0, best;
   let lapSplits = [], bestSplits;
@@ -175,6 +178,7 @@ function run(quad, paving) {
   function goHome() {
     setMapOpen(false);
     fieldGuide.closeWalk();fieldGuide.showArrival();
+    resetFlight();
     resetRace();mounted=false;pos.set(...spawn);parked.set(spawn[0]+7,2.2);
     speed=0;heading=0;yaw=0;pitch=.12;
     cameraAngle=0;cameraPitch=pitch;visualHeading=0;
@@ -188,6 +192,7 @@ function run(quad, paving) {
     closeOverlays();clearInput();
     fieldGuide.closeWalk();fieldGuide.showArrival();
     focusScene();
+    resetFlight();
     pos.set(route[0][0],route[0][1]);
     heading=Math.atan2(route[1][1]-pos.y,route[1][0]-pos.x);
     yaw=0;pitch=.31;speed=0;mounted=true;elapsed=0;checkpoint=0;
@@ -199,7 +204,24 @@ function run(quad, paving) {
     $('start-race').textContent='Retry loop';
     showCheckpoint();$('race-next').textContent='Accelerate to start';
   }
+  function resetFlight() {
+    flying=landing=false;
+    altitude=0;
+    flightTarget=takeoffHeight;
+  }
+  function toggleFlight() {
+    fieldGuide.exitPhotoView();
+    closeOverlays();
+    focusScene();
+    if (flying) {
+      landing=!landing && canLand(pos.x,pos.y);
+      return;
+    }
+    if (mounted) toggleScooter();
+    flying=true;
+  }
   function toggleScooter() {
+    if(flying)return;
     if(mounted){
       mounted=false;parked.copy(pos);speed=0;
       if(race==='ready'||race==='running')resetRace();
@@ -272,6 +294,7 @@ function run(quad, paving) {
     $(kind+'-options').append(new Option(name,index));
   }
   function goTo(x,z,angle) {
+    resetFlight();
     resetRace();pos.set(x,z);parked.copy(pos);
     if(!mounted){
       for(const offset of [1.5,-1.5]){
@@ -311,6 +334,8 @@ function run(quad, paving) {
     setHelpOpen($('controls').hidden);
   };
   installAmbience($('ambience'));
+  const flightButton=$('flight-toggle'), flightStatus=$('flight-status');
+  flightButton.onclick=toggleFlight;
   $('touch-scooter').onclick=()=>{fieldGuide.exitPhotoView();toggleScooter();};
   let screen='title',menuSince=performance.now();
   const portraitLight=new T.PointLight(0xffedd8,14,7,2);
@@ -352,7 +377,7 @@ function run(quad, paving) {
   };
   $('customize').onclick=()=>setScreen('character');
   $('open-menu').onclick=()=>setScreen('title');
-  const allowed = /^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space|Key[ER]|Escape)$/;
+  const allowed = /^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space|Key[CEFR]|Escape)$/;
   window.addEventListener('keydown',event=>{
     if(screen!=='play'){
       if(screen==='character'&&event.code==='Escape'){restoreLook();setScreen('title');}
@@ -377,6 +402,7 @@ function run(quad, paving) {
     event.preventDefault();keys.add(event.code);
     if(event.repeat)return;
     if(event.code==='KeyE'){fieldGuide.exitPhotoView();toggleScooter();}
+    if(event.code==='KeyF')toggleFlight();
     if(event.code==='KeyR')startRace();
     if(event.code==='Escape') {
       if(mapToggle.getAttribute('aria-expanded')==='true') $('map-close').click();
@@ -417,8 +443,10 @@ function run(quad, paving) {
     }
   }
 
-  function move(dx,dz) {
-    const free=(x,z)=>!blocked(x,z)&&!blocked(x+.4,z)&&!blocked(x-.4,z)&&!blocked(x,z+.4)&&!blocked(x,z-.4);
+  function canLand(x,z) {
+    return !blocked(x,z)&&!blocked(x+.4,z)&&!blocked(x-.4,z)&&!blocked(x,z+.4)&&!blocked(x,z-.4);
+  }
+  function move(dx,dz,free=canLand) {
     if(free(pos.x+dx,pos.y))pos.x+=dx;
     if(free(pos.x,pos.y+dz))pos.y+=dz;
   }
@@ -446,7 +474,23 @@ function run(quad, paving) {
     const turn=Number(has('KeyD','ArrowRight'))-Number(has('KeyA','ArrowLeft'));
     if(forward||turn)fieldGuide.exitPhotoView();
     const previousX=pos.x, previousZ=pos.y;
-    if(mounted){
+    const sprint=has('ShiftLeft','ShiftRight');
+    if(flying){
+      const open=canLand(pos.x,pos.y);
+      const climb=has('Space'), descend=has('KeyC');
+      if(climb)landing=false;
+      if(climb||descend)flightTarget=T.MathUtils.clamp(altitude+(Number(climb)-Number(descend))*25*dt,3,110);
+      const target=landing?0:Math.max(open?0:roofClearance,flightTarget);
+      altitude+=T.MathUtils.clamp(target-altitude,-25*dt,25*dt);
+      if(landing && altitude===0)resetFlight();
+      if(flying && !landing && (forward||turn)){
+        const direction=yaw+Math.atan2(turn,forward);
+        const pace=sprint?46:31;
+        const free=altitude>=roofClearance?withinCampus:canLand;
+        move(Math.cos(direction)*pace*dt,Math.sin(direction)*pace*dt,free);
+        heading=direction;
+      }
+    } else if(mounted){
       const target=has('Space')?0:forward>0?9:forward<0?-2.5:0;
       const acceleration=has('Space')?14:7;
       speed+=T.MathUtils.clamp(target-speed,-dt*acceleration,dt*acceleration);
@@ -459,7 +503,7 @@ function run(quad, paving) {
       }
     } else if(forward||turn){
       const direction=yaw+Math.atan2(turn,forward);
-      const pace=has('ShiftLeft','ShiftRight')?7.1:5.4;
+      const pace=sprint?12:8;
       move(Math.cos(direction)*pace*dt, Math.sin(direction)*pace*dt);
       heading=direction;gait+=Math.hypot(pos.x-previousX,pos.y-previousZ)*2.8;
     }
@@ -488,14 +532,21 @@ function run(quad, paving) {
       }
     }
     $('location').textContent=placeName(pos.x,pos.y);
-    $('mode').textContent=mounted?'ON SCOOTER':'ON FOOT';
-    $('ride-hint').hidden=!mounted&&pos.distanceTo(parked)>=3.4||race==='running'||race==='ready';
+    $('mode').textContent=flying?'IN FLIGHT':mounted?'ON SCOOTER':'ON FOOT';
+    const flightLabel=landing?'Cancel':flying?'Land':'Fly';
+    if(flightButton.textContent!==flightLabel)flightButton.textContent=flightLabel;
+    const status=landing?'Landing…':flying&&!canLand(pos.x,pos.y)?'Move over open ground to land':'';
+    if(flightStatus.textContent!==status)flightStatus.textContent=status;
+    flightStatus.hidden=!status;
+    $('touch-flight-height').hidden=!flying;
+    $('ride-hint').hidden=flying||!mounted&&pos.distanceTo(parked)>=3.4||race==='running'||race==='ready';
     $('ride-text').textContent=mounted?'Dismount':'Ride scooter';
     const touchScooter=$('touch-scooter');
     touchScooter.textContent=mounted?'Dismount':'Scooter';
+    touchScooter.hidden=flying;
     touchScooter.disabled=!mounted&&pos.distanceTo(parked)>=3.4;
     $('touch-brake').hidden=!mounted;
-    const moving=!mounted && Math.hypot(pos.x-previousX,pos.y-previousZ)>.001;
+    const moving=!flying&&!mounted && Math.hypot(pos.x-previousX,pos.y-previousZ)>.001;
     strideAmount=T.MathUtils.damp(strideAmount,moving?1:0,14,dt);
     player.pose(gait,strideAmount,mounted);
   }
@@ -593,11 +644,11 @@ function run(quad, paving) {
     cameraPitch=T.MathUtils.lerp(cameraPitch,pitch,orbitBlend);
     visualHeading=dampAngle(visualHeading,heading,mounted?1:1-Math.exp(-dt*15));
     const angle=cameraAngle;
-    const distance=mounted?8.1:5.3;
+    const distance=flying?9:mounted?8.1:5.3;
     const base=groundHeight(pos.x,pos.y);
-    goal.set(pos.x-Math.cos(angle)*distance,base+1.65+Math.sin(cameraPitch)*distance,pos.y-Math.sin(angle)*distance);
+    goal.set(pos.x-Math.cos(angle)*distance,base+altitude+1.65+Math.sin(cameraPitch)*distance,pos.y-Math.sin(angle)*distance);
     // Keep the camera on the player's side of walls, including the Sallyport wings.
-    for(let t=.1;t<=1.01;t+=.1) {
+    for(let t=.1;altitude<roofClearance&&t<=1.01;t+=.1) {
       const x=T.MathUtils.lerp(pos.x,goal.x,t), z=T.MathUtils.lerp(pos.y,goal.z,t);
       if(blocked(x,z)){
         const safe=Math.max(.035,t-.12);
@@ -618,12 +669,13 @@ function run(quad, paving) {
       camera.lookAt(tx,elevation(tx,tz)+photo.aimHeight,tz);
     } else {
       camera.position.copy(goal);
-      aim.set(pos.x+Math.cos(angle)*3.3,base+1.55,pos.y+Math.sin(angle)*3.3);
+      aim.set(pos.x+Math.cos(angle)*3.3,base+altitude+1.55,pos.y+Math.sin(angle)*3.3);
       camera.lookAt(aim);
     }
     sky.position.copy(camera.position);
-    player.group.visible = vehicle.visible = blob.visible = !photo;
-    player.group.position.set(pos.x,base+(mounted?.23:0),pos.y);
+    player.group.visible = vehicle.visible = !photo;
+    blob.visible=!photo&&!flying;
+    player.group.position.set(pos.x,base+altitude+(mounted?.23:0),pos.y);
     player.group.rotation.y=-visualHeading;
     const [sx,sz]=mounted?[pos.x,pos.y]:[parked.x,parked.y];
     vehicle.position.set(sx,groundHeight(sx,sz),sz);
@@ -638,8 +690,10 @@ function run(quad, paving) {
       marker.position.set(x,elevation(x,z)+.245,z);
     }
     if(!preparing && now-lastMap>50){
-      passport.recordVisit(pos.x,pos.y);
-      fieldGuide.update(pos.x,pos.y);
+      if(!flying){
+        passport.recordVisit(pos.x,pos.y);
+        fieldGuide.update(pos.x,pos.y);
+      }
       const viewHeading = photo ? Math.atan2(photo.target[1]-pos.y,photo.target[0]-pos.x) : cameraAngle;
       paintCompass(pos.x,pos.y,viewHeading,mounted ? null : parked);
       if(mapToggle.getAttribute('aria-expanded')==='true' || collegeWaypoint) drawMap();

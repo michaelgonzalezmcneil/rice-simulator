@@ -80,15 +80,15 @@ function makeHead(parent,skin,hair){
   tailored(skull,skin,[[.076,.008,.012,.102],[.087,.015,.016,.107],[.096,.014,.012,.11],[.145,.005,.006,.102]]);
   stroke(skull,lip,[[.095,.053,-.019],[.099,.051,0],[.095,.053,.019]],.0018);
   // A low nape and a higher, side-parted fringe break up the silhouette from every angle.
-  const positions=[],indices=[],n=28;
-  for(let row=0;row<=7;row++)for(let i=0;i<n;i++){
+  const positions=[],indices=[],n=40,rows=12;
+  for(let row=0;row<=rows;row++)for(let i=0;i<n;i++){
     const a=i/n*Math.PI*2,front=Math.cos(a);
     const line=.119+.066*front+.013*Math.sin(2*a+.42)+.005*Math.sin(5*a);
-    const angle=row/7*Math.PI/2;
+    const angle=row/rows*Math.PI/2;
     const t=Math.sin(angle),radius=Math.sqrt(Math.max(0,1-t**3.6));
-    positions.push(-.009+.124*Math.cos(a)*radius-.009*t,
-      line+(.265-line)*t,.105*Math.sin(a)*radius-.009*t);
-    if(row<7){const x=row*n+i,y=row*n+(i+1)%n;indices.push(x,x+n,y,y,x+n,y+n);}
+    positions.push(-.009+.138*Math.cos(a)*radius-.005*t,
+      line+(.267-line)*t,.119*Math.sin(a)*radius-.004*t);
+    if(row<rows){const x=row*n+i,y=row*n+(i+1)%n;indices.push(x,x+n,y,y,x+n,y+n);}
   }
   add(skull,geometry(positions,indices),hair);
   const fringe=oval(skull,hair,.071,.209,-.018,.049,.033,.083);

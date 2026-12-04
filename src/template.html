@@ -42,7 +42,7 @@
     <div class="choices"><button type="button" id="reset-look" class="menu-pill">Reset</button><button class="menu-pill primary-pill" type="submit">Done</button></div>
   </form>
   <header class="mast">
-    <div class="mast-actions"><button id="map-toggle" class="icon-button" type="button" aria-controls="guide-content" aria-expanded="false">Field guide</button><button id="open-menu" class="icon-button" aria-label="Main menu">☰</button><button id="help" class="icon-button" aria-label="Controls" aria-expanded="false">?</button><button id="source-open" class="icon-button source-button" type="button" aria-label="Sources &amp; credits" aria-haspopup="dialog">Sources</button></div>
+    <div class="mast-actions"><button id="map-toggle" class="icon-button" type="button" aria-controls="guide-content" aria-expanded="false">Field guide</button><button id="flight-toggle" class="icon-button" type="button" title="Fly or land (F)">Fly</button><button id="open-menu" class="icon-button" aria-label="Main menu">☰</button><button id="help" class="icon-button" aria-label="Controls" aria-expanded="false">?</button><button id="source-open" class="icon-button source-button" type="button" aria-label="Sources &amp; credits" aria-haspopup="dialog">Sources</button></div>
   </header>
   <section class="stage" aria-label="Campus simulator">
     <div id="view"></div>
@@ -55,6 +55,7 @@
         <time id="play-clock"></time>
         <a id="campus-weather" href="https://open-meteo.com/" target="_blank" rel="noopener" title="Weather by Open-Meteo">Loading weather…</a>
       </div>
+      <div id="flight-status" class="flight-status" hidden></div>
       <div id="passport-announcement" class="passport-announcement" role="status"></div>
       <div id="race-hud" class="race-hud" hidden>
         <div class="eyebrow" id="race-progress">SCOOTER LOOP</div>
@@ -66,13 +67,13 @@
     </div>
     <div id="controls" class="controls" hidden>
       <strong>Controls</strong>
-      <p class="touch-help">Hold the arrows to move or steer. Drag the scene to look around. Tap Scooter when nearby, or choose Scooter loop to mount at the start.</p>
-      <dl><dt>Move / steer</dt><dd>W A S D or ↑ ← ↓ →</dd><dt>Look around</dt><dd>Drag the scene</dd><dt>Sprint / brake</dt><dd>Shift / Space</dd><dt>Mount / dismount</dt><dd>E</dd><dt>Start / retry scooter loop</dt><dd>R</dd><dt>Return to Sallyport</dt><dd>Esc</dd></dl>
+      <p class="touch-help">Hold the arrows to move or steer. Drag the scene to look around. Tap Fly to take off. Hold Rise or Descend to change height. Tap Land over open ground.</p>
+      <dl><dt>Move / steer</dt><dd>W A S D or ↑ ← ↓ →</dd><dt>Look around</dt><dd>Drag the scene</dd><dt>Sprint / brake</dt><dd>Shift / Space</dd><dt>Fly / land</dt><dd>F</dd><dt>Rise / descend</dt><dd>Space / C</dd><dt>Mount / dismount</dt><dd>E</dd><dt>Start / retry scooter loop</dt><dd>R</dd><dt>Return to Sallyport</dt><dd>Esc</dd></dl>
       <button id="ambience" class="quiet-button" type="button" aria-pressed="false">Campus ambience</button>
     </div>
     <div id="touch" class="touch">
       <div class="dpad"><button data-key="ArrowUp" aria-label="Forward">↑</button><button data-key="ArrowLeft" aria-label="Left">←</button><button data-key="ArrowDown" aria-label="Back">↓</button><button data-key="ArrowRight" aria-label="Right">→</button></div>
-      <div class="ride-actions"><button id="touch-brake" data-key="Space" hidden>Brake</button><button id="touch-scooter">Scooter</button></div>
+      <div class="ride-actions"><div id="touch-flight-height" hidden><button data-key="Space">Rise</button> <button data-key="KeyC">Descend</button></div><button id="touch-brake" data-key="Space" hidden>Brake</button><button id="touch-scooter">Scooter</button></div>
     </div>
     <div id="error" class="error" role="alert" hidden>The 3D scene needs a browser with WebGL 2 enabled.</div>
     <section id="walk-panel" class="photo-walk" aria-label="Academic Quad photo walk" data-photo-ui hidden>
