@@ -21,7 +21,8 @@ Open [http://127.0.0.1:8784/](http://127.0.0.1:8784/) in a browser with WebGL 2.
 | Input | Action |
 | --- | --- |
 | WASD or arrow keys | Walk, or accelerate and steer on a scooter |
-| Drag the scene | Orbit the camera |
+| Move the pointer or scroll over the scene | Orbit the camera with a mouse or trackpad |
+| Drag the scene | Orbit the camera on a touchscreen |
 | Shift | Sprint on foot |
 | Space | Brake on the scooter |
 | E | Mount a nearby scooter or dismount |

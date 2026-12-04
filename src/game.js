@@ -137,7 +137,7 @@ function run(quad, paving) {
   }
   $('map-scale').onclick=()=>setMapScale(!wide);
   let flying=false, landing=false, altitude=0, flightTarget=takeoffHeight;
-  let mounted=false, yaw=0, heading=0, speed=0, pitch=.12, dragStart, gait=0, strideAmount=0;
+  let mounted=false, yaw=0, heading=0, speed=0, pitch=.12, dragStart, hoverStart, gait=0, strideAmount=0;
   let checkpoint=0, race='idle', started=0, elapsed=0, best;
   let lapSplits = [], bestSplits;
   const bestKey = 'rice-quad-scooter-best';
@@ -411,24 +411,51 @@ function run(quad, paving) {
     }
   });
   window.addEventListener('keyup',event=>keys.delete(event.code));
-  function clearInput() { keys.clear();touchKeys.clear();dragStart=undefined; }
+  function clearInput() { keys.clear();touchKeys.clear();dragStart=hoverStart=undefined; }
   window.addEventListener('blur',clearInput);
   document.addEventListener('visibilitychange',clearInput);
   const canvas=renderer.domElement;
+  function canLook() {
+    return screen==='play' && !chat.open && !document.querySelector('dialog[open]') &&
+      mapToggle.getAttribute('aria-expanded')==='false' && $('controls').hidden;
+  }
+  function orbit(dx,dz,scale) {
+    yaw-=dx*scale;
+    pitch=T.MathUtils.clamp(pitch+dz*scale*.5,.06,.95);
+  }
   canvas.addEventListener('pointerdown',event=>{
-    if(screen!=='play'||event.button!==0||dragStart)return;
+    if(!canLook()||event.button!==0||dragStart)return;
     fieldGuide.exitPhotoView();
     dragStart={id:event.pointerId,x:event.clientX,y:event.clientY};canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener('pointermove',event=>{
-    if(dragStart?.id!==event.pointerId)return;
-    yaw-=(event.clientX-dragStart.x)*.008;
-    pitch=T.MathUtils.clamp(pitch+(event.clientY-dragStart.y)*.004,.06,.95);
-    dragStart={id:event.pointerId,x:event.clientX,y:event.clientY};
+    const point={id:event.pointerId,x:event.clientX,y:event.clientY};
+    if(!canLook()){
+      hoverStart=undefined;
+      return;
+    }
+    if(dragStart?.id===event.pointerId){
+      orbit(point.x-dragStart.x,point.y-dragStart.y,.008);
+      dragStart=point;
+      return;
+    }
+    if(event.pointerType!=='mouse'||event.buttons||fieldGuide.photoView){
+      hoverStart=undefined;
+      return;
+    }
+    if(hoverStart?.id===point.id)orbit(point.x-hoverStart.x,point.y-hoverStart.y,.004);
+    hoverStart=point;
   });
+  canvas.addEventListener('pointerleave',()=>{hoverStart=undefined;});
+  canvas.addEventListener('wheel',event=>{
+    if(!canLook()||fieldGuide.photoView||event.ctrlKey||event.metaKey)return;
+    event.preventDefault();
+    const unit=event.deltaMode===1?16:event.deltaMode===2?canvas.clientHeight:1;
+    orbit(event.deltaX*unit,event.deltaY*unit,.003);
+  },{passive:false});
   for (const type of ['pointerup','pointercancel','lostpointercapture']) {
     canvas.addEventListener(type,event=>{
-      if(dragStart?.id===event.pointerId)dragStart=undefined;
+      if(dragStart?.id===event.pointerId)dragStart=hoverStart=undefined;
     });
   }
   for (const button of document.querySelectorAll('[data-key]')) {
