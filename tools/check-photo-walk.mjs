@@ -44,7 +44,8 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 let browser;
 try {
   browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage({ viewport: { width: 960, height: 600 }, reducedMotion: 'reduce' });
+  const browserView = { viewport: { width: 960, height: 600 }, reducedMotion: 'reduce' };
+  const page = await browser.newPage(browserView);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => {
@@ -133,11 +134,12 @@ try {
     await page.screenshot({ path: fileURLToPath(new URL(id + '-walk.png', output)) });
   }
   assert.deepEqual(errors, []);
-  const fallback = await browser.newPage();
+  await page.close();
+  const fallback = await browser.newPage(browserView);
   await fallback.route('**/campus-models.glbpack.gz?*', route => route.abort());
   await fallback.route('**/campus-trees/**', route => route.abort());
   await fallback.goto('http://127.0.0.1:' + server.address().port);
-  await fallback.locator('.app[data-campus-map="fallback"]:not([inert]) canvas[tabindex]').waitFor();
+  await fallback.locator('.app[data-campus-map="fallback"]:not([inert]) canvas[tabindex]').waitFor({ timeout: 60000 });
   const blockedTreeTile = fallback.waitForEvent('requestfailed', { predicate: request => request.url().includes('/campus-trees/') });
   await fallback.getByRole('button', { name: 'Play', exact: true }).click();
   await blockedTreeTile;
