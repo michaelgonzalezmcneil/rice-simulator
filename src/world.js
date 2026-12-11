@@ -7,6 +7,7 @@ import { addAndersonHall } from './anderson-hall.js';
 import { addDuncanHall } from './duncan-hall.js';
 import { addHerringHall } from './herring-hall.js';
 import { addHerzsteinHall } from './herzstein-hall.js';
+import { addCampusLandmark } from './campus-landmarks.js';
 import { originMeters } from './terrain.json';
 import { addEastQuadBuilding, sewallEntranceGrade } from './east-quad-buildings.js';
 import { addSouthQuadBuilding } from './south-quad-buildings.js';
@@ -1240,7 +1241,8 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
     if (hall) hall(scene, p, h, box, surface, brick[2]);
     if (hall || addResidentialCollege(scene, modelName, p, h, box, surface, roof, holes)
       || addEastQuadBuilding(scene, name, p, h, box, surface, roof)
-      || addSouthQuadBuilding(scene, name, p, h, box, surface, roof)) {
+      || addSouthQuadBuilding(scene, name, p, h, box, surface, roof)
+      || addCampusLandmark(scene, name, p, box, surface, holes)) {
       const grade = name === 'Sewall Hall' ? sewallEntranceGrade(p)
         : name === 'Herzstein Hall' ? 14.38 - originMeters
         : elevation(...center);

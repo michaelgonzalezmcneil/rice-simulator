@@ -44,13 +44,17 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 let browser;
 try {
   browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 960, height: 600 }, reducedMotion: 'reduce' });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => {
     if (message.type() === 'error') errors.push(message.text() + " " + message.location().url);
   });
   await page.addInitScript(() => {
+    window.__THREE_DEVTOOLS__ = new EventTarget();
+    window.__THREE_DEVTOOLS__.addEventListener('observe', ({ detail }) => {
+      if (detail.isScene) window.photoWalkScene = detail;
+    });
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (type, ...options) {
       const context = original.call(this, type, ...options);
@@ -65,7 +69,25 @@ try {
   await page.goto('http://127.0.0.1:' + server.address().port);
   await page.waitForSelector('.app:not([inert]) canvas[tabindex]');
   const play = page.getByRole('button', { name: 'Play', exact: true });
-  await page.locator('.app[data-campus-map="released"]').waitFor({ timeout: 60000 });
+  await page.locator('.app[data-campus-map="released"]').waitFor({ timeout: 120000 });
+  const replacedBuildings = await page.evaluate(() => {
+    const released = window.photoWalkScene.getObjectByName('Rice Open Campus Map · Full campus');
+    const authored = window.photoWalkScene.getObjectByName('Detailed campus buildings');
+    const archivedNames = new Set();
+    released.traverse(node => {
+      archivedNames.add(node.userData.name);
+      archivedNames.add(node.name.replaceAll('_', ' '));
+    });
+    return {
+      authored: authored.children.length,
+      duplicates: [
+        'Rice Memorial Center', 'Howard Keck Hall', 'Tudor Fieldhouse and Youngkin Center',
+        'James Baker Hall', 'Cohen House'
+      ].filter(name => archivedNames.has(name))
+    };
+  });
+  assert(replacedBuildings.authored > 0);
+  assert.deepEqual(replacedBuildings.duplicates, [], 'Landmarks must not retain generic GLBs');
   assert.equal(treeRequests.length, 0, 'The title screen must not request tree tiles');
   const firstTreeTile = page.waitForResponse(response => new URL(response.url()).pathname.startsWith('/campus-trees/'));
   await play.click();
