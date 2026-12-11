@@ -1,5 +1,36 @@
 {
   "sources": {
+    "keck-south": {
+      "title": "Howard Keck Hall (Chemistry Laboratory), south façade",
+      "creator": "Jay C. Henry, UT Arlington Libraries",
+      "date": "1986-08-01",
+      "url": "https://mavmatrix.uta.edu/jchenry_texasarch/4346/",
+      "rights": "CC BY-NC-SA 4.0. Linked as a reference; image not distributed.",
+      "category": "Visual reference",
+      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+    },
+    "chapel-cloister": {
+      "title": "Rice Memorial Chapel and cloister photographs",
+      "creator": "Jennifer Vera Photography",
+      "date": "2017-01-07",
+      "url": "https://jenniferveraphotography.com/new-blog/2017/1/7/elizabeth-daniel-rice-memorial-chapel",
+      "rights": "Author copyright. Linked as a reference.",
+      "category": "Visual reference"
+    },
+    "chapel-campus-map": {
+      "title": "Rice Chapel campus approach map",
+      "creator": "Rice Student Center",
+      "url": "https://studentcenter.rice.edu/facilities-events/building-venues/chapel-events",
+      "rights": "Rice University. Linked as a reference.",
+      "category": "Visual reference"
+    },
+    "tudor-entrance": {
+      "title": "Tudor Fieldhouse exterior",
+      "creator": "Wikimedia Commons photograph, TudorFieldhouse.jpg",
+      "url": "https://commons.wikimedia.org/wiki/File:TudorFieldhouse.jpg",
+      "rights": "Linked as a reference; image not distributed. See file page for terms.",
+      "category": "Visual reference"
+    },
     "osm": {
       "title": "OpenStreetMap campus extract",
       "creator": "OpenStreetMap contributors",
@@ -945,6 +976,37 @@
   ],
   "sourceReviewDate": "2026-12-03",
   "landmarks": [
+    {
+      "name": "Rice Memorial Center",
+      "position": [372, -44],
+      "note": "The Rice Memorial Chapel and its cloister face the garden. The 2018 point cloud supports a chapel ridge around 11.8 m and a campanile roof around 22 m above local grade. Openings, roof trim and the less visible student-center façades are estimates. This is not a model of the new Moody complex.",
+      "references": [
+        {"source":"osm","viewpoint":"Rice Memorial Center mapped outline","use":"Student center, chapel, cloister and tower footprint"},
+        {"source":"lidar","viewpoint":"2018 building-classified returns over the chapel and campanile","use":"Roof and tower heights relative to nearby ground returns"},
+        {"source":"chapel-cloister","viewpoint":"Ground-level garden and covered walk","use":"Repeated round brick arches, pale columns and paneled wood doors"},
+        {"source":"chapel-campus-map","viewpoint":"Illustrated aerial view between the student center and Brochstein Pavilion","use":"Orientation of the chapel, courtyard and red roof forms"}
+      ]
+    },
+    {
+      "name": "Tudor Fieldhouse and Youngkin Center",
+      "position": [720, 39],
+      "note": "The main entrance has a broad stair, two glazing levels, and stone-banded columns beneath a flat canopy. LiDAR supports roof levels around 10.3 m at the entrance and 14.5–15.2 m above the arena; glazing, steps and column sizes are estimated.",
+      "references": [
+        {"source":"osm","viewpoint":"Mapped arena and Youngkin Center","use":"Combined footprint and entrance frontage"},
+        {"source":"lidar","viewpoint":"2018 building-classified returns over entrance, annex and arena","use":"Separate roof elevations above local grade"},
+        {"source":"tudor-entrance","viewpoint":"Entry steps from across the road","use":"Recessed glass, cylindrical piers, limestone fascia and ticket windows"}
+      ]
+    },
+    {
+      "name": "Howard Keck Hall",
+      "position": [114, -123],
+      "note": "The older south wings have limestone bases, round-headed windows and clay-tile roofs. LiDAR gives main wing peaks around 16.5 m and roof accents up to about 22 m above local grade. Window spacing, trim, secondary façades and roof junctions are reconstructed.",
+      "references": [
+        {"source":"osm","viewpoint":"Chemistry laboratory wings and additions","use":"Building outline"},
+        {"source":"lidar","viewpoint":"2018 building-classified returns above the main wings and turrets","use":"Eaves, roof ridges and turret heights above local grade"},
+        {"source":"keck-south","viewpoint":"South façade from the east","use":"Clay tile, brick and limestone, arched bays and grouped windows"}
+      ]
+    },
     {
       "name": "Rice Stadium",
       "position": [
