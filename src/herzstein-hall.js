@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { addMasonry } from './masonry.js';
+import { addClayTile, addLimestone, addMasonry } from './masonry.js';
 
 const finish = (color, roughness = .9) => new T.MeshStandardMaterial({ color, roughness });
 
@@ -12,6 +12,8 @@ historicWindow.side = T.DoubleSide;
 addMasonry(historicBrick, true);
 const archTrim = historicStone.clone();
 archTrim.side = T.DoubleSide;
+[historicStone, archTrim].forEach(addLimestone);
+addClayTile(historicTile);
 
 function along(a, b, t) {
   return [T.MathUtils.lerp(a[0], b[0], t), T.MathUtils.lerp(a[1], b[1], t)];

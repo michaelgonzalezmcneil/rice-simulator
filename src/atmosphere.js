@@ -12,7 +12,7 @@ export function solarElevation(now){
 
 export function campusSky(scene, renderer) {
   const horizon = new T.Color(0x5a6489);
-  scene.fog = new T.FogExp2(horizon, .0032);
+  scene.fog = new T.FogExp2(horizon, .0028);
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
   renderer.shadowMap.enabled = true;
@@ -20,7 +20,7 @@ export function campusSky(scene, renderer) {
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
 
-  const ambient=new T.HemisphereLight(0xb9c7ff,0x978678,.93);scene.add(ambient);
+  const ambient=new T.HemisphereLight(0xc5dcff,0xa4a080,.93);scene.add(ambient);
   const sun = new T.DirectionalLight(0xf6c8a4, .76);
   sun.position.set(-14, 96, -91);
   sun.target.position.set(80, 0, 12);
@@ -29,6 +29,7 @@ export function campusSky(scene, renderer) {
   Object.assign(sun.shadow.camera, {left:-142,right:142,top:97,bottom:-97,near:1,far:350});
   sun.shadow.normalBias = .22;
   sun.shadow.bias = -.0002;
+  sun.shadow.radius = 2.4;
   sun.shadow.camera.updateProjectionMatrix();
   scene.add(sun, sun.target);
 
@@ -101,8 +102,8 @@ export function campusSky(scene, renderer) {
     uniforms.horizon.value.copy(nightHaze).lerp(dayHaze,light).lerp(sunset,glow*.76);
     uniforms.cloudColor.value.set(0x909ac5).lerp(new T.Color(0xfff5de),light);
     scene.fog.color.copy(uniforms.horizon.value);
-    ambient.intensity=.82+light*.95;sun.intensity=.38+light*1.4+glow*.5;
-    sun.color.set(0xc7d4ff).lerp(new T.Color(0xffebc6),light).lerp(sunset,glow);
+    ambient.intensity=.82+light*.56;sun.intensity=.38+light*1.48+glow*.5;
+    sun.color.set(0xc7d4ff).lerp(new T.Color(0xffdfb0),light).lerp(sunset,glow);
     const time=localTime.format(now);
     for(const clock of clocks){
       clock.textContent=time;

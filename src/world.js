@@ -1,8 +1,8 @@
 import { isRouteOak } from './route-oaks.mjs';
 import { treeTileKey } from './tree-tile-grid.mjs';
-import { liveOakPrototype } from './live-oak.js';
+import { campusLiveOaks } from './live-oak.js';
 import * as T from 'three';
-import { addMasonry } from './masonry.js';
+import { addClayTile, addLimestone, addMasonry } from './masonry.js';
 import { addAndersonHall } from './anderson-hall.js';
 import { addDuncanHall } from './duncan-hall.js';
 import { addHerringHall } from './herring-hall.js';
@@ -50,7 +50,8 @@ const blue = material(0x046bff);
 const cube = new T.BoxGeometry(1, 1, 1);
 const foliage = new T.IcosahedronGeometry(1, 1);
 const leaf = [0x628b42, 0x446939, 0x7c9d4b, 0x9ca956].map(material);
-[...brick,buffBrick,warmBrick].forEach(addMasonry);
+[...brick,buffBrick,warmBrick].forEach(finish => addMasonry(finish));
+addClayTile(tile);
 
 export function box(parent, x,y,z,w,h,d,mat) {
   const mesh = new T.Mesh(cube,mat);
@@ -123,6 +124,7 @@ const portalLimestone = material(0xcac5b8);
 const portalBrick = material(0x8a6552);
 const portalMortar = material(0xae9980);
 const carvedStone = [0xb9b6ac, 0xd0ccc0, 0xdad6c9, 0xc4bfb3].map(material);
+[limestone, archStone, lovettStone, portalLimestone, ...carvedStone].forEach(addLimestone);
 const arcadeArchBrick = [
   carvedStone[2], material(0x986247), material(0xa27052),
   material(0x925c45), material(0xa87557), material(0x99684d)
@@ -687,6 +689,7 @@ function sallyportSideWall(scene, sign, tower) {
 }
 
 const lovettRoofTile = material(0x585650);
+addClayTile(lovettRoofTile);
 
 function lovettWingRoof(scene, from, to, eave, ridge) {
   const nearRidge = from < 0 ? -37 : from;
@@ -1378,6 +1381,12 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
   liftSince(scene,lovettStart,elevation(0,0));
   for(const z of [-23,21])box(scene,0,elevation(0,z)-.4,z,15.1,1.5,36,brick[1]);
   capture?.("buildings", "Lovett Hall", scene.children.slice(lovettStart));
+  if (releasedQuad) {
+    const lovett = new T.Group();
+    lovett.add(...scene.children.slice(lovettStart));
+    parent.add(lovett);
+    batchWorld(lovett);
+  }
   const treeStart = scene.children.length;
   let seed=3427;
   const random=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;};
@@ -1424,26 +1433,11 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
   }
   const branchGeometry=new T.CylinderGeometry(.65,1,1,8);
   const fallbackTrees = new Map();
-  const liveOaks = routePaving ? [0,1,2].map(variant => {
-    const tree = liveOakPrototype(variant);
-    const bounds = new T.Box3().setFromObject(tree);
-    tree.traverse(mesh => {
-      if (mesh.isMesh) mesh.receiveShadow = mesh.castShadow = true;
-    });
-    return {tree,size:bounds.getSize(new T.Vector3()),top:bounds.max.y};
-  }) : null;
-  const routeOaks = new T.Group();
-  routeOaks.name = 'Lovett and Fondren live oaks';
+  const oakCrowns = [];
   for(const crown of crowns){
     const [x,z,height,rx,rz] = crown;
-    if (liveOaks && isRouteOak(crown)) {
-      const variant = Math.abs(Math.round(x*13+z*7)) % liveOaks.length;
-      const {tree,size,top} = liveOaks[variant];
-      const oak = tree.clone();
-      oak.position.set(x,elevation(x,z),z);
-      oak.rotation.y = variant*1.93;
-      oak.scale.set(2*rx/size.x,height/top,2*rz/size.z);
-      routeOaks.add(oak);
+    if (releasedCrowns && isRouteOak(crown)) {
+      oakCrowns.push(crown);
       continue;
     }
     let treeParent = scene;
@@ -1477,7 +1471,7 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
       crown.scale.set(rx*.53,depth,rz*.53);crown.rotation.y=random()*.4;treeParent.add(crown);
     }
   }
-  if (routeOaks.children.length) parent.add(routeOaks);
+  if (oakCrowns.length) parent.add(campusLiveOaks(oakCrowns,elevation));
   for (const tile of fallbackTrees.values()) batchWorld(tile);
   capture?.("vegetation", "Trees", scene.children.slice(treeStart), crowns);
   if (capture) return;

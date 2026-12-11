@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { addMasonry } from './masonry.js';
+import { addLimestone, addMasonry } from './masonry.js';
 import { mergeBuildingMeshes } from './merge-building-meshes.js';
 
 const finish = (color, roughness = .88) => new T.MeshStandardMaterial({ color, roughness });
@@ -15,6 +15,7 @@ const indigo = finish(0x28434b, .48);
 const ivory = finish(0xe8dfc4, .63);
 const ochre = finish(0xc49957, .53);
 [rose, deepRose].forEach(material => addMasonry(material, true));
+addLimestone(stone);
 
 function facade(a, b) {
   const length = Math.hypot(b[0] - a[0], b[1] - a[1]);

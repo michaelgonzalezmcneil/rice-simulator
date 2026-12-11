@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { addClayTile, addLimestone } from './masonry.js';
 
 const finish = (color, roughness = .86) => new T.MeshStandardMaterial({ color, roughness });
 const glazedBrick = finish(0x884d52, .54);
@@ -8,6 +9,8 @@ const mullion = finish(0x524b45, .62);
 const canopy = finish(0x567d77, .58);
 const metalRoof = finish(0x829087, .59);
 const tileRoof = finish(0x8c5149);
+addLimestone(limestone);
+addClayTile(tileRoof);
 const darkBrick = finish(0x986253);
 const column = new T.CylinderGeometry(.26, .26, 3.24, 12);
 const base = new T.CylinderGeometry(.32, .32, .36, 12);

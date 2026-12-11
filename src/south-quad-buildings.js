@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { addMasonry } from './masonry.js';
+import { addClayTile, addLimestone, addMasonry } from './masonry.js';
 
 const finish = (color, roughness = .9) => new T.MeshStandardMaterial({ color, roughness });
 const stone = finish(0xd4c2a6);
@@ -15,6 +15,8 @@ const bronze = finish(0x575246, .62);
 const recess = finish(0x4b4540);
 const wood = finish(0x6f5542);
 [brick, towerBrick, rayzorBrick].forEach(material => addMasonry(material, true));
+[stone, paleStone].forEach(addLimestone);
+addClayTile(tile);
 
 function edge(a, b, ccw) {
   const [start, end] = ccw ? [b, a] : [a, b];

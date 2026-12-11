@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { addMasonry } from './masonry.js';
+import { addClayTile, addLimestone, addMasonry } from './masonry.js';
 import { mergeBuildingMeshes } from './merge-building-meshes.js';
 
 const finish = (color, roughness = .88) => new T.MeshStandardMaterial({ color, roughness, side: T.DoubleSide });
@@ -19,6 +19,8 @@ const oak = finish(0x644331);
 const flatRoof = finish(0x626466);
 const stainedGlass = [0x6a392b, 0x52434f, 0x675a42].map(color => finish(color, .45));
 [brick, chapelBrick, paleBrick, russetBrick].forEach(mat => addMasonry(mat, true));
+[stone, plinth].forEach(addLimestone);
+addClayTile(tile);
 
 function wall(a, b, outward) {
   const dx = b[0] - a[0], dz = b[1] - a[1];

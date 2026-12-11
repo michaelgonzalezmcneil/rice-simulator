@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { addMasonry } from './masonry.js';
+import { addClayTile, addLimestone, addMasonry } from './masonry.js';
 import { mergeBuildingMeshes } from './merge-building-meshes.js';
 
 const finish = (color, roughness = .87) => new T.MeshStandardMaterial({ color, roughness });
@@ -16,6 +16,8 @@ const glass = finish(0x485c63, .36);
 const timber = finish(0xad835e);
 const mosaic = [0x325766, 0x437472, 0x698885, 0x91a290, 0xcaab7c].map(color => finish(color, .47));
 for (const material of [oldBrick, newBrick, lightBrick]) addMasonry(material, true);
+addLimestone(lime);
+addClayTile(roofTile);
 
 const disc = new T.CylinderGeometry(.5, .5, 1, 14);
 const between = ([ax, az], [bx, bz], t) => [T.MathUtils.lerp(ax, bx, t), T.MathUtils.lerp(az, bz, t)];

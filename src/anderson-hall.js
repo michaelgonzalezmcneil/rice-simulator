@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { addMasonry } from './masonry.js';
+import { addClayTile, addLimestone, addMasonry } from './masonry.js';
 import { mergeBuildingMeshes } from './merge-building-meshes.js';
 
 const finish = (color, roughness = .89) => new T.MeshStandardMaterial({ color, roughness });
@@ -11,6 +11,8 @@ const tile = finish(0x976355);
 const glazing = finish(0x4b6467, .38);
 const metal = finish(0x8c9390, .61);
 addMasonry(brick, true);
+addLimestone(footing);
+addClayTile(tile);
 
 function facade(a, b) {
   const span = Math.hypot(b[0] - a[0], b[1] - a[1]);

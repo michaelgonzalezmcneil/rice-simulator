@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 
 const [url = 'http://127.0.0.1:8784/', output] = process.argv.slice(2);
 if (output) await mkdir(output,{recursive:true});
-const browser = await chromium.launch({channel:'chrome',args:['--use-angle=metal']});
+const browser = await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
 try {
   for (const [device, options] of [
     ['desktop',{viewport:{width:1440,height:900}}],
@@ -49,20 +49,27 @@ try {
     const checkOak = async (id, [x,z], tile, turnPixels) => {
       await waitForTile(tile,false);
       await page.evaluate(([x,z]) => {
-        const oaks = window.riceScene.getObjectByName('Lovett and Fondren live oaks');
-        const oak = oaks.children.find(tree => Math.hypot(tree.position.x-x,tree.position.z-z)<.05);
-        if (!oak || !oaks.visible || !oak.visible) throw new Error('Missing persistent oak');
+        const oaks = window.riceScene.getObjectByName('Campus live oaks');
+        const instance = new oaks.matrix.constructor();
         window.oakDraws = 0;
-        oak.traverse(object => {
-          if (object.isMesh) object.onBeforeRender = () => window.oakDraws++;
-        });
+        let matches = 0;
+        for (const batch of oaks.children) {
+          if (!batch.isInstancedMesh || !batch.visible) continue;
+          for (let index=0;index<batch.count;index++) {
+            batch.getMatrixAt(index,instance);
+            if (Math.hypot(instance.elements[12]-x,instance.elements[14]-z)>=.05) continue;
+            batch.onBeforeRender = () => window.oakDraws++;
+            matches++;
+          }
+        }
+        if (!oaks.visible || matches !== 2) throw new Error('Missing or duplicated oak geometry');
       },[x,z]);
       await turn(turnPixels);
       await page.waitForFunction(()=>window.oakDraws>0);
       if (output) await page.screenshot({path:`${output}/${device}-${id}.png`});
     };
     await page.goto(url,{waitUntil:'domcontentloaded'});
-    await page.locator('.app[data-campus-map="released"]').waitFor({timeout:90000});
+    await page.locator('.app[data-campus-map="released"]').waitFor({timeout:120000});
     await click('play');
     await checkOak('lovett',[-29,-34],'-1_-1',145);
     await travel('Fondren Library');
