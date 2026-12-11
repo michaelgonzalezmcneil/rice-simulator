@@ -1,9 +1,11 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace, Vector3, Float32BufferAttribute, MeshStandardMaterial } from 'three';
+import { onFoundersWalk } from './founders-walk.js';
 
 const patterns = {
   brick: { width:1.44, depth:.8, columns:6, rows:8, mortar:'#9b8471', base:[162,113,92], variation:19, joint:3 },
   stone: { width:3.2, depth:2.4, columns:4, rows:4, mortar:'#ada492', base:[193,184,166], variation:10, joint:2 },
-  walk: { width:7.2, depth:7.2, columns:6, rows:6, mortar:'#aaa294', base:[184,178,164], variation:6, joint:2 }
+  walk: { width:7.2, depth:7.2, columns:6, rows:6, mortar:'#aaa294', base:[184,178,164], variation:6, joint:2 },
+  aggregate: { width:2.8, depth:2.8, columns:1, rows:1, mortar:'#c5b99f', base:[211,199,175], variation:0, joint:0 }
 };
 patterns.ribbon = patterns.walk;
 
@@ -78,10 +80,27 @@ const releasedSurfaces = new Map([
 ]);
 
 export function finishReleasedPaths(layer, paving) {
-  layer.updateWorldMatrix(true,true);
+  layer.parent.updateMatrixWorld(true);
   layer.traverse(mesh => {
     if (!mesh.isMesh) return;
-    const kind = releasedSurfaces.get(mesh.material.color?.getHex());
+    const color = mesh.material.color?.getHex();
+    if (color === 0x605243) {
+      mesh.visible = false;
+      return;
+    }
+    if (color === 0x60626a && mesh.geometry.index) {
+      const { index, attributes } = mesh.geometry;
+      const center = new Vector3(), point = new Vector3();
+      const kept = [];
+      for (let i=0;i<index.count;i+=3) {
+        center.set(0,0,0);
+        for (let j=0;j<3;j++) center.add(point.fromBufferAttribute(attributes.position,index.getX(i+j)));
+        center.multiplyScalar(1/3).applyMatrix4(mesh.matrixWorld);
+        if (!onFoundersWalk(center.x,center.z,3.03)) kept.push(index.getX(i),index.getX(i+1),index.getX(i+2));
+      }
+      if (kept.length !== index.count) mesh.geometry.setIndex(kept);
+    }
+    const kind = releasedSurfaces.get(color);
     if (!kind) return;
     paving.project(mesh.geometry,kind,mesh.matrixWorld);
     mesh.material = paving.finish(kind);

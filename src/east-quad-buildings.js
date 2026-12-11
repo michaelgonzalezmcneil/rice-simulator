@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { addMasonry } from './masonry.js';
+import { addClayTile, addLimestone, addMasonry } from './masonry.js';
 import { elevation } from './terrain.js';
 
 const finish = (color, roughness = .85) => new T.MeshStandardMaterial({ color, roughness });
@@ -26,6 +26,8 @@ const cafeTop = finish(0x383b39, .63);
 const tableTop = finish(0xb8b8ad, .58);
 const seats = [finish(0x6c8a9a), finish(0xd5b953), finish(0xc67a47)];
 addMasonry(sewallBrick, true);
+[sewallStone, paleStone, jointStone].forEach(addLimestone);
+addClayTile(sewallTile);
 
 const cylinder = new T.CylinderGeometry(.5, .5, 1, 10);
 const glassPlane = new T.PlaneGeometry(1, 1);

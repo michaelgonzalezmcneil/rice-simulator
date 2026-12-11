@@ -7,7 +7,7 @@ import fondren from 'rice-quad:fondren';
 import campus from 'rice-quad:campus';
 import frame from 'rice-quad:frame';
 import { elevation } from './terrain.js';
-import { addMasonry } from './masonry.js';
+import { addLimestone, addMasonry } from './masonry.js';
 
 export const releasedCrowns = campus.crowns;
 
@@ -48,8 +48,10 @@ function finishFondren(scene) {
       addMasonry(material, true);
     } else if (r > .75 && g > .6) {
       material.color.set(0xded4c4);
+      addLimestone(material);
     } else if (r > .6 && g > .4) {
       material.color.set(0xb9a48d);
+      addLimestone(material);
     } else if (b > g && g > r * 1.35) {
       material.color.set(0x50616a);
       material.roughness = .35;

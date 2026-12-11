@@ -1,6 +1,5 @@
 import * as T from 'three';
 import terrain from './terrain.json';
-import { inside } from './geography.js';
 import { elevation } from './terrain.js';
 
 const matte = color => new T.MeshStandardMaterial({ color, roughness: .91 });
@@ -20,16 +19,6 @@ const plaza = [
 const axis = [[-63,-2.4],[-8,-2.35],[22,-3.9],[77,-6.1],[137,-9.5],[202,-11.5],
   [202,-5.5],[137,-3.4],[77,.2],[22,2.4],[-8,2.35],[-63,2.4]];
 const forecourts = [-25,10].map(z => [[168.5,z-5.3],[194.5,z-5.3],[194.5,z+5.3],[168.5,z+5.3]]);
-const beds = [
-  [[14,-8],[19,-8],[25,-13],[44,-18],[56,-23],[58,-27],[47,-26],[32,-23],[20,-19],[14,-14]],
-  [[15,8],[22,8],[29,12],[42,15],[55,19],[57,22],[49,25],[35,22],[20,17],[15,13]],
-  [[85,-31],[101,-37],[117,-36],[129,-31],[141,-25],[143,-21],[134,-22],[120,-29],[104,-32],[91,-29]],
-  [[141,13],[151,14],[169,22],[178,28],[173,30],[159,26],[148,23],[138,18]]
-];
-
-export function onQuadLandscape(x,z) {
-  return [axis, plaza, ...forecourts, ...beds].some(outline => inside(x,z,outline));
-}
 
 function clipToEdge(points, [ax,az], [bx,bz]) {
   const side = ([x,z]) => (bx-ax)*(z-az) - (bz-az)*(x-ax);
@@ -106,7 +95,6 @@ export function addQuadLandscape(parent, box) {
   // Follow the mapped ceremonial axis and the curved edges seen in the 2024 gallery.
   patch(parent, axis, .205, limestonePaving);
   patch(parent, plaza, .175, warmPaving);
-  for (const bed of beds) patch(parent, bed, .148, plantingSoil);
 
   // Low seat walls at the plaza, kept clear of the walking and scooter lines.
   for (const [[ax,az],[bx,bz]] of [
@@ -144,6 +132,21 @@ export function addQuadLandscape(parent, box) {
       }
     }
   }
+}
+
+export function addQuadTreeBeds(parent, crowns) {
+  const beds = new T.Group();
+  beds.name = 'Quad oak planting rings';
+  for (const [x,z,height,rx] of crowns) {
+    if (height < 7 || x < -80 || x > 207 || Math.abs(z) < 13 || Math.abs(z) > 44) continue;
+    const radius = Math.min(1.7,Math.max(1.15,rx*.17));
+    const outline = Array.from({length:16},(_,i) => {
+      const angle = i*Math.PI/8;
+      return [x+radius*Math.cos(angle),z+radius*Math.sin(angle)];
+    });
+    patch(beds,outline,.046,plantingSoil);
+  }
+  parent.add(beds);
 }
 
 export function addDuncanPool(parent, box) {

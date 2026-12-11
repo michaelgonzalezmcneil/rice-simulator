@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { addMasonry } from './masonry.js';
+import { addClayTile, addLimestone, addMasonry } from './masonry.js';
 
 const finish = (color, roughness = .9) => new T.MeshStandardMaterial({ color, roughness });
 const plaster = finish(0xd8cdb6);
@@ -15,6 +15,8 @@ const roofDeck = finish(0x8a8680);
 const bronze = finish(0x514233);
 const glass = finish(0x385256, .38);
 for (const material of [brick, darkBrick, roseBrick, blendBrick]) addMasonry(material, true);
+[cream, stone].forEach(addLimestone);
+addClayTile(tile);
 
 function facadeFrame(ring, index) {
   const area = ring.reduce((sum, [x, z], i) => {

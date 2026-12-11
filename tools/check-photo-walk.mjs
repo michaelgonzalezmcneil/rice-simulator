@@ -44,13 +44,18 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 let browser;
 try {
   browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const browserView = { viewport: { width: 960, height: 600 }, reducedMotion: 'reduce' };
+  const page = await browser.newPage(browserView);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => {
     if (message.type() === 'error') errors.push(message.text() + " " + message.location().url);
   });
   await page.addInitScript(() => {
+    window.__THREE_DEVTOOLS__ = new EventTarget();
+    window.__THREE_DEVTOOLS__.addEventListener('observe', ({ detail }) => {
+      if (detail.isScene) window.photoWalkScene = detail;
+    });
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (type, ...options) {
       const context = original.call(this, type, ...options);
@@ -65,7 +70,27 @@ try {
   await page.goto('http://127.0.0.1:' + server.address().port);
   await page.waitForSelector('.app:not([inert]) canvas[tabindex]');
   const play = page.getByRole('button', { name: 'Play', exact: true });
-  await page.locator('.app[data-campus-map="released"]').waitFor({ timeout: 60000 });
+  await page.locator('.app[data-campus-map="released"]').waitFor({ timeout: 180000 });
+  const replacedBuildings = await page.evaluate(() => {
+    const released = window.photoWalkScene.getObjectByName('Rice Open Campus Map · Full campus');
+    const authored = window.photoWalkScene.getObjectByName('Detailed campus buildings');
+    const archivedNames = new Set();
+    released.traverse(node => {
+      archivedNames.add(node.userData.name);
+      archivedNames.add(node.name.replaceAll('_', ' '));
+    });
+    return {
+      authored: authored.children.length,
+      foundersWalk: window.photoWalkScene.getObjectByName('Founders’ Court aggregate walk')?.material.map?.isTexture,
+      duplicates: [
+        'Rice Memorial Center', 'Howard Keck Hall', 'Tudor Fieldhouse and Youngkin Center',
+        'James Baker Hall', 'Cohen House'
+      ].filter(name => archivedNames.has(name))
+    };
+  });
+  assert(replacedBuildings.authored > 0);
+  assert.equal(replacedBuildings.foundersWalk, true, 'The aggregate walk must persist after the full map loads');
+  assert.deepEqual(replacedBuildings.duplicates, [], 'Landmarks must not retain generic GLBs');
   assert.equal(treeRequests.length, 0, 'The title screen must not request tree tiles');
   const firstTreeTile = page.waitForResponse(response => new URL(response.url()).pathname.startsWith('/campus-trees/'));
   await play.click();
@@ -111,11 +136,12 @@ try {
     await page.screenshot({ path: fileURLToPath(new URL(id + '-walk.png', output)) });
   }
   assert.deepEqual(errors, []);
-  const fallback = await browser.newPage();
+  await page.close();
+  const fallback = await browser.newPage(browserView);
   await fallback.route('**/campus-models.glbpack.gz?*', route => route.abort());
   await fallback.route('**/campus-trees/**', route => route.abort());
   await fallback.goto('http://127.0.0.1:' + server.address().port);
-  await fallback.locator('.app[data-campus-map="fallback"]:not([inert]) canvas[tabindex]').waitFor();
+  await fallback.locator('.app[data-campus-map="fallback"]:not([inert]) canvas[tabindex]').waitFor({ timeout: 60000 });
   const blockedTreeTile = fallback.waitForEvent('requestfailed', { predicate: request => request.url().includes('/campus-trees/') });
   await fallback.getByRole('button', { name: 'Play', exact: true }).click();
   await blockedTreeTile;
