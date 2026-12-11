@@ -7,7 +7,7 @@ if (output) await mkdir(output,{recursive:true});
 const browser = await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
 try {
   for (const [device, options] of [
-    ['desktop',{viewport:{width:1440,height:900}}],
+    ['desktop',{viewport:{width:960,height:600}}],
     ['mobile',{viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true}]
   ]) {
     const page = await browser.newPage({...options,reducedMotion:'reduce'});
