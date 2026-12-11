@@ -22,3 +22,24 @@ export function isRouteOak([x,z,height,rx,rz]) {
   const southColleges = x > 145 && x < 449 && z > 112 && z < 358;
   return quadEdge || northColleges || southColleges || corridors.some(corridor => nearCorridor(x, z, corridor));
 }
+
+export function fillOakAllees(crowns, blocked) {
+  const rows = [
+    [[-170,1],[-151,-1],[-132,-2],[-113,-4],[-94,-5],[-75,-6]],
+    [[-170,20],[-151,19],[-132,18],[-113,16],[-94,15],[-75,14]],
+    [[-39,-44],[-39,-29],[-38,-15]],
+    [[-21,-46],[-22,-18]],
+    [[91,36],[129,34],[149,29],[182,31]],
+    [[89,-33],[108,-36],[129,-40],[150,-40],[170,-38],[188,-36]]
+  ];
+  const added = [];
+  for (const [row, points] of rows.entries()) {
+    for (const [index, [x,z]] of points.entries()) {
+      const nearby = crown => Math.hypot(crown[0]-x,crown[1]-z)<7;
+      if (blocked(x,z) || crowns.some(nearby) || added.some(nearby)) continue;
+      const age = (row*7+index*3)%5;
+      added.push([x,z,9.4+age*.52,8.4+age*.61,8.3+age*.49]);
+    }
+  }
+  return added;
+}

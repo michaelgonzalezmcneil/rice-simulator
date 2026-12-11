@@ -81,6 +81,7 @@ try {
     });
     return {
       authored: authored.children.length,
+      foundersWalk: window.photoWalkScene.getObjectByName('Founders’ Court aggregate walk')?.material.map?.isTexture,
       duplicates: [
         'Rice Memorial Center', 'Howard Keck Hall', 'Tudor Fieldhouse and Youngkin Center',
         'James Baker Hall', 'Cohen House'
@@ -88,6 +89,7 @@ try {
     };
   });
   assert(replacedBuildings.authored > 0);
+  assert.equal(replacedBuildings.foundersWalk, true, 'The aggregate walk must persist after the full map loads');
   assert.deepEqual(replacedBuildings.duplicates, [], 'Landmarks must not retain generic GLBs');
   assert.equal(treeRequests.length, 0, 'The title screen must not request tree tiles');
   const firstTreeTile = page.waitForResponse(response => new URL(response.url()).pathname.startsWith('/campus-trees/'));

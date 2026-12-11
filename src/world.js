@@ -1,4 +1,5 @@
-import { isRouteOak } from './route-oaks.mjs';
+import { fillOakAllees, isRouteOak } from './route-oaks.mjs';
+import { foundersWalk, foundersWalkWidth, onFoundersWalk } from './founders-walk.js';
 import { treeTileKey } from './tree-tile-grid.mjs';
 import { campusLiveOaks } from './live-oak.js';
 import * as T from 'three';
@@ -17,11 +18,10 @@ import { addMartelStairTower } from './martel-college.js';
 import { addWiessDiningHall, splitWiessServery } from './wiess-college.js';
 import campus from './campus.json';
 import { inside, blocked, polygonIndex } from './geography.js';
-import { Grid } from './vendor/campus-toolkit/grid.js';
 import landmarks from './landmarks.json';
 import { destinations, isMcMurtryCommons } from './campus-places.js';
 import { addCollegeArchitecture, addDuncanCommons, addMcMurtryCommons } from './college-architecture.js';
-import { addCeremonialEdging, addDuncanPool, addQuadLandscape, onQuadLandscape } from './quad-landscape.js';
+import { addCeremonialEdging, addDuncanPool, addQuadLandscape, addQuadTreeBeds } from './quad-landscape.js';
 import { elevation, terrainMesh } from './terrain.js';
 import { stadiumBowlFootprint, stadiumHeight, withinStadiumBowl } from './stadium-layout.js';
 import { addRiceStadium } from './stadium.js';
@@ -1158,6 +1158,7 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
     paving_stones:material(0xb2856c), wood:material(0x9c846a), gravel:material(0xb7ab91),
     grass:material(0x839b64), sand};
   const ribbon = releasedQuad && routePaving?.finish('ribbon');
+  const aggregate = routePaving?.finish('aggregate') ?? pavement.concrete;
   const edgeTones = [[0,.78],[.034,.86],[.06,1],[.94,1],[.966,.86],[1,.78]];
   function pave(a,b,width,offset,finish=sand){
     const geometry=walkway(a,b,width,offset,finish === ribbon ? edgeTones : undefined);
@@ -1173,6 +1174,7 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
   for(const [type,points,surfaceTag,district] of campus.paths)for(let i=1;i<points.length;i++){
     const [ax,az]=points[i-1], [bx,bz]=points[i];
     if (withinStadiumBowl((ax+bx)/2,(az+bz)/2)) continue;
+    if (type==='service' && onFoundersWalk(ax,az,.03) && onFoundersWalk(bx,bz,.03)) continue;
     const width={secondary:9.4,tertiary:7.2,service:5.4,residential:5.4,unclassified:5.4,living_street:5.4}[type];
     const finish=pavement[surfaceTag]??(['fine_gravel','unpaved','dirt'].includes(surfaceTag)?pavement.gravel:width?pavement.asphalt:sand);
     const offset = district === "village" ? (width ? .18 : .24) : .07;
@@ -1186,13 +1188,19 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
       const paving = mergeGeometries(geometries);
       paving.computeVertexNormals();
       if (finish === ribbon) routePaving.project(paving,'ribbon');
+      if (finish === aggregate && routePaving) routePaving.project(paving,'aggregate');
       const mesh = new T.Mesh(paving, finish);
+      if (finish === aggregate && routePaving) mesh.name = 'Founders’ Court aggregate walk';
       mesh.receiveShadow = true;
       if (!skipQuad || !nearQuad(mesh)) target.add(mesh);
     }
     pathTiles.clear();
   }
   const pathStart = parent.children.length;
+  function paveFoundersWalk() {
+    for (let i=1;i<foundersWalk.length;i++) pave(foundersWalk[i-1],foundersWalk[i],foundersWalkWidth,.084,aggregate);
+  }
+  if (!releasedQuad) paveFoundersWalk();
   addPaving(releasedQuad, releasedQuad ? fallbackPaving : parent);
 
   const furnishingStart = scene.children.length;
@@ -1202,6 +1210,7 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
     const replaced = scene.children.slice(furnishingStart).filter(nearQuad);
     for (const mesh of replaced) scene.remove(mesh);
     fallbackPaving.add(...scene.children.slice(furnishingStart));
+    paveFoundersWalk();
     for (let i=1;i<route.length;i++) pave(route[i-1],route[i],3.05,.074,ribbon || sand);
     addPaving(false);
     if (routePaving) addCeremonialEdging(parent,routePaving);
@@ -1437,7 +1446,9 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
   for(const crown of crowns){
     const [x,z,height,rx,rz] = crown;
     if (releasedCrowns && isRouteOak(crown)) {
-      oakCrowns.push(crown);
+      if (x > -175 && x < -89 && z > -5 && z < 23) {
+        oakCrowns.push([x,z,Math.max(height,9.2),Math.max(rx,8.3),Math.max(rz,8.3)]);
+      } else oakCrowns.push(crown);
       continue;
     }
     let treeParent = scene;
@@ -1471,40 +1482,14 @@ export function createWorld(parent, capture, releasedQuad = false, releasedCrown
       crown.scale.set(rx*.53,depth,rz*.53);crown.rotation.y=random()*.4;treeParent.add(crown);
     }
   }
-  if (oakCrowns.length) parent.add(campusLiveOaks(oakCrowns,elevation));
+  if (oakCrowns.length) {
+    oakCrowns.push(...fillOakAllees(crowns,blocked));
+    parent.add(campusLiveOaks(oakCrowns,elevation));
+    addQuadTreeBeds(parent,oakCrowns);
+  }
   for (const tile of fallbackTrees.values()) batchWorld(tile);
   capture?.("vegetation", "Trees", scene.children.slice(treeStart), crowns);
   if (capture) return;
-  const tuftGeometry = new T.ConeGeometry(.19,.42,3);
-  const tuftMaterial = material(0x8ca34f);
-  const tufts = new T.InstancedMesh(tuftGeometry,tuftMaterial,1500);
-  const dummy = new T.Object3D();
-  const pathClearance = 2;
-  const nearbyPaths = new Grid();
-  // Index each segment's expanded bounds so a tuft only tests nearby paths.
-  for (const [, points] of campus.paths) {
-    for (let i = 1; i < points.length; i++) {
-      const [a, b] = points[i - 1], [u, v] = points[i];
-      const dx = u - a, dz = v - b;
-      nearbyPaths.add([a, b, dx, dz, dx * dx + dz * dz || 1],
-        Math.min(a, u) - pathClearance, Math.min(b, v) - pathClearance,
-        Math.max(a, u) + pathClearance, Math.max(b, v) + pathClearance);
-    }
-  }
-  let count = 0;
-  for(let i=0;i<3600 && count<1500;i++){
-    const x=-48+246*random(),z=-53+78*random();
-    if(Math.abs(z)<7||blocked(x,z)||onQuadLandscape(x,z)||x<15&&x>-13)continue;
-    if (nearbyPaths.at(x, z).some(([a, b, dx, dz, lengthSquared]) => {
-      const t = T.MathUtils.clamp(((x - a) * dx + (z - b) * dz) / lengthSquared, 0, 1);
-      return Math.hypot(x - a - dx * t, z - b - dz * t) < pathClearance;
-    })) continue;
-    const size=.33+random()*.8;
-    dummy.position.set(x,elevation(x,z)+.11*size,z);dummy.rotation.set(.25,random()*Math.PI*2,.15);
-    dummy.scale.set(size,size,size);dummy.updateMatrix();
-    tufts.setMatrixAt(count++,dummy.matrix);
-  }
-  tufts.count=count;tufts.receiveShadow=true;parent.add(tufts);
   for(const [x,z] of [[20,-6],[56,8],[100,-8],[187,4],[145,11]]) {
     const base=elevation(x,z);
     box(scene,x,base+.54,z,2.2,.17,.58,bark);

@@ -90,11 +90,18 @@ export function addHerzsteinHall(scene, shell, height, box, surface) {
   facadeBox(scene, box, frontLeft, frontRight, 5.4, 5.66, .16, historicStone);
   for (let bay = 0; bay < 11; bay++) {
     const at = t => along(frontLeft, frontRight, (bay + t) / 11);
-    archedOpening(scene, at(.21), at(.79), .65, 2.92, true);
+    for (const y of [1.02,1.6,2.18,2.76,3.34,4.54,6.12,6.84,7.56,8.28,9]) {
+      const inner = y>5.66 ? .24 : .18;
+      facadeBox(scene,box,at(0),at(inner),y,y+.13,.17,historicStone);
+      facadeBox(scene,box,at(1-inner),at(1),y,y+.13,.17,historicStone);
+    }
+    archedOpening(scene, at(.16), at(.84), .65, 2.92, true);
     const [p, q] = [at(.26), at(.74)].map(([x, z]) => [x, z + .015]);
     archedOpening(scene, p, q, .75, 2.85);
     for (const t of [.32, .53, .74]) {
-      archedOpening(scene, at(t - .078), at(t + .078), 6.1, 8.72);
+      archedOpening(scene, at(t - .104), at(t + .104), 6.1, 8.72, true);
+      const [left,right] = [at(t-.073),at(t+.073)].map(([x,z]) => [x,z+.018]);
+      archedOpening(scene,left,right,6.2,8.65);
     }
   }
   for (const [x, z] of [[19.16,-45.85], [65.62,-49.35]]) {

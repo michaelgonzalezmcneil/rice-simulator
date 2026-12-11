@@ -75,6 +75,7 @@ try {
     await page.locator('.app[data-campus-map="released"]').waitFor({timeout:180000});
     await click('play');
     await checkOak('lovett',[-29,-34],'-1_-1',-145);
+    await checkOak('founders allée',[-39,-29],'-1_-1',0);
     await travel('Fondren Library');
     await checkOak('fondren',[199,22],'1_0',178);
     await travel('Hermann Park');
