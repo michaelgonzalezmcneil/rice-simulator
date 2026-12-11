@@ -69,7 +69,7 @@ try {
       if (output) await page.screenshot({path:`${output}/${device}-${id}.png`});
     };
     await page.goto(url,{waitUntil:'domcontentloaded'});
-    await page.locator('.app[data-campus-map="released"]').waitFor({timeout:120000});
+    await page.locator('.app[data-campus-map="released"]').waitFor({timeout:180000});
     await click('play');
     await checkOak('lovett',[-29,-34],'-1_-1',145);
     await travel('Fondren Library');

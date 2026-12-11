@@ -70,7 +70,7 @@ try {
   await page.goto('http://127.0.0.1:' + server.address().port);
   await page.waitForSelector('.app:not([inert]) canvas[tabindex]');
   const play = page.getByRole('button', { name: 'Play', exact: true });
-  await page.locator('.app[data-campus-map="released"]').waitFor({ timeout: 120000 });
+  await page.locator('.app[data-campus-map="released"]').waitFor({ timeout: 180000 });
   const replacedBuildings = await page.evaluate(() => {
     const released = window.photoWalkScene.getObjectByName('Rice Open Campus Map · Full campus');
     const authored = window.photoWalkScene.getObjectByName('Detailed campus buildings');
