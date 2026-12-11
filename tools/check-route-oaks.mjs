@@ -51,6 +51,7 @@ try {
       await page.evaluate(([x,z]) => {
         const oaks = window.riceScene.getObjectByName('Campus live oaks');
         const instance = new oaks.matrix.constructor();
+        const target = window.oakTarget = Symbol();
         window.oakDraws = 0;
         let matches = 0;
         for (const batch of oaks.children) {
@@ -58,7 +59,9 @@ try {
           for (let index=0;index<batch.count;index++) {
             batch.getMatrixAt(index,instance);
             if (Math.hypot(instance.elements[12]-x,instance.elements[14]-z)>=.05) continue;
-            batch.onBeforeRender = () => window.oakDraws++;
+            batch.onBeforeRender = () => {
+              if (window.oakTarget === target) window.oakDraws++;
+            };
             matches++;
           }
         }
@@ -73,7 +76,7 @@ try {
     await click('play');
     await checkOak('lovett',[-29,-34],'-1_-1',145);
     await travel('Fondren Library');
-    await checkOak('fondren',[199,22],'1_0',-178);
+    await checkOak('fondren',[199,22],'1_0',178);
     await travel('Hermann Park');
     await waitForTile('1_0',true);
     await travel('Fondren Library');
