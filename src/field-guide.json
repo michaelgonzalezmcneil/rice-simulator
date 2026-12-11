@@ -1,5 +1,21 @@
 {
   "sources": {
+    "baker-plaza": {
+      "title": "James A. Baker III Hall, Jamail Plaza elevations",
+      "creator": "Mary Ann Sullivan",
+      "url": "https://homepages.bluffton.edu/~sullivanm/texas/houston/ricebaker/beeby.html",
+      "rights": "Linked as architectural reference; photographs not distributed.",
+      "category": "Visual reference"
+    },
+    "cohen-north": {
+      "title": "Cohen House (Faculty Club), north façade",
+      "creator": "Jay C. Henry, UT Arlington Libraries",
+      "date": "1986-08-01",
+      "url": "https://mavmatrix.uta.edu/jchenry_texasarch/4335/",
+      "rights": "CC BY-NC-SA 4.0. Linked as a reference; image not distributed.",
+      "category": "Visual reference",
+      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+    },
     "keck-south": {
       "title": "Howard Keck Hall (Chemistry Laboratory), south façade",
       "creator": "Jay C. Henry, UT Arlington Libraries",
@@ -977,9 +993,29 @@
   "sourceReviewDate": "2026-12-03",
   "landmarks": [
     {
+      "name": "James Baker Hall",
+      "position": [537, -26],
+      "note": "Three limestone-framed portals face Jamail Plaza. The 2018 LiDAR shows eaves near 12 m, a pitched outer roof, and an upper central roof reaching about 20 m. Window spacing and trim are reconstructed from the photographs.",
+      "references": [
+        {"source":"osm","viewpoint":"James A. Baker III Hall mapped outline","use":"Main building footprint"},
+        {"source":"lidar","viewpoint":"2018 returns above the outer roof and raised center","use":"Eave and ridge heights relative to local grade"},
+        {"source":"baker-plaza","viewpoint":"Front and oblique views from Jamail Plaza","use":"Triple entrances, stone belt courses, arched glazing and dentilled cornice"}
+      ]
+    },
+    {
+      "name": "Cohen House",
+      "position": [14, 116],
+      "note": "The faculty club has buff brick, a checker-like limestone base and staggered low wings around the tall entry mass. LiDAR shows low additions around 4–8 m and the highest north portion near 13 m. The rear elevation and some roof junctions are inferred.",
+      "references": [
+        {"source":"osm","viewpoint":"Faculty club and connected additions","use":"Mapped building outline"},
+        {"source":"lidar","viewpoint":"2018 building-classified returns above the north wing and low additions","use":"Roof heights relative to local grade"},
+        {"source":"cohen-north","viewpoint":"Oblique north façade","use":"Limestone base, arched windows, balcony rails, entry surround and tile roof"}
+      ]
+    },
+    {
       "name": "Rice Memorial Center",
       "position": [372, -44],
-      "note": "The Rice Memorial Chapel and its cloister face the garden. The 2018 point cloud supports a chapel ridge around 11.8 m and a campanile roof around 22 m above local grade. Openings, roof trim and the less visible student-center façades are estimates. This is not a model of the new Moody complex.",
+      "note": "The Rice Memorial Chapel and its limestone-columned cloister face the garden. The 2018 point cloud supports a chapel ridge around 11.8 m and a campanile cap around 22 m above local grade. Belfry opening proportions, brick pattern, roof trim and the less visible student-center façades are estimates. This is not a model of the new Moody complex.",
       "references": [
         {"source":"osm","viewpoint":"Rice Memorial Center mapped outline","use":"Student center, chapel, cloister and tower footprint"},
         {"source":"lidar","viewpoint":"2018 building-classified returns over the chapel and campanile","use":"Roof and tower heights relative to nearby ground returns"},

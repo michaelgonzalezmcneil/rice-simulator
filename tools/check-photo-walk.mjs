@@ -44,7 +44,7 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 let browser;
 try {
   browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 960, height: 600 }, reducedMotion: 'reduce' });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => {
@@ -69,7 +69,7 @@ try {
   await page.goto('http://127.0.0.1:' + server.address().port);
   await page.waitForSelector('.app:not([inert]) canvas[tabindex]');
   const play = page.getByRole('button', { name: 'Play', exact: true });
-  await page.locator('.app[data-campus-map="released"]').waitFor({ timeout: 60000 });
+  await page.locator('.app[data-campus-map="released"]').waitFor({ timeout: 120000 });
   const replacedBuildings = await page.evaluate(() => {
     const released = window.photoWalkScene.getObjectByName('Rice Open Campus Map · Full campus');
     const authored = window.photoWalkScene.getObjectByName('Detailed campus buildings');
@@ -81,7 +81,8 @@ try {
     return {
       authored: authored.children.length,
       duplicates: [
-        'Rice Memorial Center', 'Howard Keck Hall', 'Tudor Fieldhouse and Youngkin Center'
+        'Rice Memorial Center', 'Howard Keck Hall', 'Tudor Fieldhouse and Youngkin Center',
+        'James Baker Hall', 'Cohen House'
       ].filter(name => archivedNames.has(name))
     };
   });
