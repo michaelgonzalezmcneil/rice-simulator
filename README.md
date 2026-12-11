@@ -124,6 +124,8 @@ The playable map models live-oak form along the Academic Quad and entrance, the 
 
 The shaded Founders' Court walk follows the mapped north–south service alignment. Its pale aggregate finish refers to [photos of Lovett's east side](https://ricehistorycorner.com/2019/05/01/the-east-side-of-lovett-hall/); the 3.2 m width is an estimate, not a field measurement. The small oak planting rings are simplified from current Quad photos; they do not reproduce the full native planting plan.
 
+Smaller Quad trees use young live-oak forms where species are uncertain; the two rows just inside the Sallyport use bald cypresses, as documented by [Rice News](https://news.rice.edu/news/2024/native-plants-and-trees-add-character-color-rice-quad).
+
 ## Hermann Park extension
 
 The map includes Hermann Park across Main Street, with mapped paths, garden and building outlines, and McGovern Lake. To reproduce the extension, start from the converted campus and Rice Village JSON before the park was appended and pass the supplied Hermann Park OSM extract (SHA-256 `4f420b3c3a92920d2319841bcebfc60ad0b295b920e5ea561a4bd453e52fa847`). Include the third DEM tile so the terrain extends east across the park.

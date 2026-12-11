@@ -67,6 +67,7 @@ try {
         }
         if (!oaks.visible || matches !== 2) throw new Error('Missing or duplicated oak geometry');
       },[x,z]);
+      if (turnPixels === null) return;
       await turn(turnPixels);
       await page.waitForFunction(()=>window.oakDraws>0);
       if (output) await page.screenshot({path:`${output}/${device}-${id}.png`});
@@ -78,6 +79,7 @@ try {
     await checkOak('founders allée',[-39,-29],'-1_-1',0);
     await travel('Fondren Library');
     await checkOak('fondren',[199,22],'1_0',178);
+    await checkOak('quad-sapling',[169,25],'1_0',null);
     await travel('Hermann Park');
     await waitForTile('1_0',true);
     await travel('Fondren Library');

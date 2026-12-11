@@ -137,8 +137,8 @@ export function addQuadLandscape(parent, box) {
 export function addQuadTreeBeds(parent, crowns) {
   const beds = new T.Group();
   beds.name = 'Quad oak planting rings';
-  for (const [x,z,,rx] of crowns) {
-    if (x < -80 || x > 207 || Math.abs(z) < 13 || Math.abs(z) > 44) continue;
+  for (const [x,z,height,rx] of crowns) {
+    if (height < 7 || x < -80 || x > 207 || Math.abs(z) < 13 || Math.abs(z) > 44) continue;
     const radius = Math.min(1.7,Math.max(1.15,rx*.17));
     const outline = Array.from({length:16},(_,i) => {
       const angle = i*Math.PI/8;

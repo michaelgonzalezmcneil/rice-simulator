@@ -15,12 +15,22 @@ function nearCorridor(x, z, [ax, az, bx, bz, width]) {
 
 // The release maps locations and some crown envelopes, not individual species.
 export function isRouteOak([x,z,height,rx,rz]) {
+  if (isQuadSapling([x,z,height])) return true;
   if (height < 7 || Math.min(rx, rz) < 2.8) return false;
   const quadEdge = x > -82 && x < 215 && Math.abs(z) < 58
     && Math.min(rx, rz) >= 4.5;
   const northColleges = x > -238 && x < -42 && z > -336 && z < -130;
   const southColleges = x > 145 && x < 449 && z > 112 && z < 358;
   return quadEdge || northColleges || southColleges || corridors.some(corridor => nearCorridor(x, z, corridor));
+}
+
+function isQuadSapling([x,z,height]) {
+  return x > 12 && x < 207 && Math.abs(z) < 45 && height < 7;
+}
+
+export function isQuadCypress([x,z,height]) {
+  return height >= 6 && height < 7 && [17,22,27].some(center => Math.abs(x-center)<.05)
+    && Math.abs(Math.abs(z)-10)<.05;
 }
 
 export function fillOakAllees(crowns, blocked) {
